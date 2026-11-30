@@ -17,6 +17,7 @@ import { useCollectionStore } from '../../store/collectionStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { openedCrateCount } from '../../domain/buildingCrates';
 import { RooftopCrates } from './RooftopCrates';
+import { floorProgress as progressOf, floorRuleText } from '../../domain/buildingFloors';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -33,9 +34,16 @@ function FactionStat({ color, value, label, c }: { color: string; value: string;
   );
 }
 
-/** 미니 빌딩 일러스트 — 층수에 맞춰 자라나고 최상층은 시공 중. 진영마다 실루엣이 다르다. */
-function BuildingArt({ color, base, variant }: { color: string; base: string; variant: BuildingVariant }) {
-  const floors = [0, 1, 2, 3, 4]; // i=0 이 최상층(가장 위), 아래로 갈수록 i 증가
+/** 그림에 쌓아 보이는 완성 층의 최대 개수 — 카드 높이를 지키고, 넘으면 숫자(층 완성)가 말한다. */
+const ART_MAX_FLOORS = 6;
+
+/**
+ * 미니 빌딩 일러스트 — **완성한 층수만큼** 쌓고, 그 위에 시공 중인 층 하나를 둔다. 진영마다 실루엣이 다르다.
+ * 예전에는 층수와 무관하게 늘 5칸(완성 4 + 시공 1)을 그려, 0층 완성인데 4층이 서 있는 것처럼 보였다.
+ */
+function BuildingArt({ color, base, variant, built }: { color: string; base: string; variant: BuildingVariant; built: number }) {
+  const solid = Math.max(0, Math.min(ART_MAX_FLOORS, Math.floor(built)));
+  const floors = Array.from({ length: solid + 1 }, (_, i) => i); // i=0 이 시공 중인 최상층, 아래로 갈수록 i 증가
   const topEmoji = variant === 'blaze' ? '🔥' : variant === 'bolt' ? '⚡' : '🏗️';
   return (
     <View style={{ width: 76, alignItems: 'center' }}>
@@ -47,7 +55,7 @@ function BuildingArt({ color, base, variant }: { color: string; base: string; va
         const shift = variant === 'bolt' ? (i % 2 === 0 ? -6 : 6) : 0;
         const rad = variant === 'bolt' ? 3 : 5;
         return (
-          <View key={f} style={{
+          <View key={f} testID={isTop ? 'building-art-construction' : 'building-art-floor'} style={{
             width, height: 15, borderRadius: rad, marginBottom: 3, marginLeft: shift,
             backgroundColor: isTop ? color + '55' : color, opacity: isTop ? 0.9 : 1,
             borderWidth: isTop ? 1 : 0, borderColor: color, borderStyle: 'dashed',
@@ -85,10 +93,10 @@ export function CommunityBuildCard() {
     </View>
   );
 
-  const { current, floorSize, history } = data.building;
+  const { current, floorSize, floorRule, history } = data.building;
   const floors = current.floors;
-  const within = current.problems % floorSize;
-  const progress = Math.round((within / floorSize) * 100);
+  const next = progressOf(current.problems, floorRule, floorSize);
+  const progress = next.pct;
   const bestFloors = Math.max(floors, ...history.map((h) => h.floors), 0);
 
   // 진영 색·형태 — 진영을 골랐으면 그 색/실루엣으로, 아니면 기본 테마색·탑 형태로.
@@ -123,7 +131,7 @@ export function CommunityBuildCard() {
       </Text>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <BuildingArt color={buildColor} base={c.border} variant={buildVariant} />
+        <BuildingArt color={buildColor} base={c.border} variant={buildVariant} built={floors} />
 
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.textPrimary, fontSize: 26 * fs, fontFamily: fontMono, fontWeight: '900' }}>
@@ -137,7 +145,7 @@ export function CommunityBuildCard() {
           <View style={{ marginTop: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
               <Text style={{ color: c.textSecondary, fontSize: 11 * fs, fontFamily: fontBody }}>{floors + 1}층까지</Text>
-              <Text style={{ color: buildColor, fontSize: 11 * fs, fontFamily: fontMono }}>{progress}%</Text>
+              <Text style={{ color: buildColor, fontSize: 11 * fs, fontFamily: fontMono }}>{progress}% · {next.remaining.toLocaleString()}문제 남음</Text>
             </View>
             <View style={{ height: 7, backgroundColor: c.surfaceAlt, borderRadius: 4, overflow: 'hidden' }}>
               <View style={{ width: `${progress}%`, height: '100%', backgroundColor: buildColor, borderRadius: 4 }} />
@@ -170,8 +178,8 @@ export function CommunityBuildCard() {
           const topFloors = standings[0].floors || 1;
           const pct = Math.max(6, Math.round((s.floors / topFloors) * 100));
           // 이 진영이 안전 빌딩을 얼마나 지었는지(상세).
-          const within = s.problems % floorSize;
-          const floorProgress = Math.round((within / floorSize) * 100);
+          const fp = progressOf(s.problems, floorRule, floorSize);
+          const floorProgress = fp.pct;
           const share = Math.round((s.problems / contestTotal) * 100);
           return (
             <View key={s.id}>
@@ -203,7 +211,7 @@ export function CommunityBuildCard() {
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                   <Text style={{ color: c.textSecondary, fontSize: 11 * fs, fontFamily: fontBody }}>{s.floors + 1}층까지</Text>
-                  <Text style={{ color: f.color, fontSize: 11 * fs, fontFamily: fontMono }}>{floorProgress}% · {within.toLocaleString()}/{floorSize.toLocaleString()}문제</Text>
+                  <Text style={{ color: f.color, fontSize: 11 * fs, fontFamily: fontMono }}>{floorProgress}% · {fp.within.toLocaleString()}/{fp.cost.toLocaleString()}문제</Text>
                 </View>
                 <View style={{ height: 7, backgroundColor: c.bg, borderRadius: 4, overflow: 'hidden' }}>
                   <View style={{ width: `${Math.max(3, floorProgress)}%`, height: '100%', backgroundColor: f.color, borderRadius: 4 }} />
@@ -214,7 +222,7 @@ export function CommunityBuildCard() {
           );
         })}
         <Text style={{ color: c.textSecondary, fontSize: 10.5 * fs, fontFamily: fontBody, marginTop: 8, textAlign: 'center' }}>
-          모든 진영의 특수건물 현황 · 한 층 = {floorSize.toLocaleString()}문제
+          모든 진영의 특수건물 현황 · {floorRuleText(floorRule, floorSize)}
         </Text>
       </View>
 
@@ -262,7 +270,7 @@ export function CommunityBuildCard() {
                 );
               })}
               <Text style={{ color: c.textSecondary, fontSize: 10.5 * fs, fontFamily: fontBody, marginTop: 6, textAlign: 'center' }}>
-                한 층 = {floorSize.toLocaleString()}문제 · 색은 그 달 우승 진영{collectionEnabled ? ' · 📦 그 달에 연 상자' : ''} · 매월 1일 0층부터 다시 시작해요
+                {floorRuleText(floorRule, floorSize)} · 색은 그 달 우승 진영{collectionEnabled ? ' · 📦 그 달에 연 상자' : ''} · 매월 1일 0층부터 다시 시작해요
               </Text>
             </View>
           )}

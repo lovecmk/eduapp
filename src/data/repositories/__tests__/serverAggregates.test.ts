@@ -77,6 +77,26 @@ describe('진영 대항전 — 서버 집계', () => {
     const snap = await new CommunityRepository().getSnapshot();
     expect(snap.building.current.factions).toBeUndefined();
   });
+
+  it('floor_rule 이 escalating 이면 진영 층수도 점증 규칙으로 센다', async () => {
+    global.fetch = jest.fn(async () => resp(200, {
+      ...base,
+      building: {
+        floor_size: 10, floor_rule: 'escalating',
+        current: { month: '2026-12', label: '12월', problems: 210, floors: 6, winner: '',
+          factions: [{ faction_cd: 'frost', problems: 150 }, { faction_cd: 'flame', problems: 60 }, { faction_cd: 'volt', problems: 0 }] },
+        history: [],
+      },
+    })) as unknown as typeof fetch;
+
+    const snap = await new CommunityRepository().getSnapshot();
+    expect(snap.building.floorRule).toBe('escalating');
+    expect(snap.building.current.factions).toEqual([
+      { id: 'frost', problems: 150, floors: 5 },
+      { id: 'flame', problems: 60, floors: 3 },
+      { id: 'volt', problems: 0, floors: 0 },
+    ]);
+  });
 });
 
 describe('알림 숨김 — 라우트가 없어도 동기화를 흔들지 않는다', () => {

@@ -10,6 +10,7 @@ import { useFactionStore } from '../../../store/factionStore';
 
 const building = {
   floorSize: 20000,
+  floorRule: 'flat',
   current: { month: '2026-10', label: '10월', problems: 200000, floors: 10, winner: 'flame', factions: [
     { id: 'flame', floors: 5, problems: 100000 },
     { id: 'frost', floors: 3, problems: 70000 },
@@ -53,4 +54,29 @@ it('keeps an empty state explicit', () => {
   mockCommunity.mockReturnValue({ data: undefined, isLoading: false, isError: false });
   render(<ThemeProvider><CommunityBuildCard /></ThemeProvider>);
   expect(screen.getByText('아직 진영 현황이 없어요')).toBeTruthy();
+});
+
+describe('건물 그림과 층 규칙', () => {
+  const escalating = (problems: number, floors: number) => ({
+    floorSize: 10, floorRule: 'escalating', history: [],
+    current: { month: '2026-12', label: '12월', problems, floors, winner: '', factions: undefined },
+  });
+  it('0층이면 완성 층 없이 시공 중인 층만 그린다', () => {
+    mockCommunity.mockReturnValue({ data: { building: escalating(5, 0) } });
+    render(<ThemeProvider><CommunityBuildCard /></ThemeProvider>);
+    expect(screen.queryAllByTestId('building-art-floor')).toHaveLength(0);
+    expect(screen.getAllByTestId('building-art-construction')).toHaveLength(1);
+    expect(screen.getByText(/50% · 5문제 남음/)).toBeTruthy();
+  });
+  it('완성한 층수만큼 쌓고, 많으면 6층까지만 그린다', () => {
+    mockCommunity.mockReturnValue({ data: { building: escalating(60, 3) } });
+    const view = render(<ThemeProvider><CommunityBuildCard /></ThemeProvider>);
+    expect(screen.getAllByTestId('building-art-floor')).toHaveLength(3);
+    // 3층(누적 60) 다음 4층은 40문제 — 아직 0 쌓음
+    expect(screen.getByText(/0% · 40문제 남음/)).toBeTruthy();
+    view.unmount();
+    mockCommunity.mockReturnValue({ data: { building: escalating(2100, 20) } });
+    render(<ThemeProvider><CommunityBuildCard /></ThemeProvider>);
+    expect(screen.getAllByTestId('building-art-floor')).toHaveLength(6);
+  });
 });

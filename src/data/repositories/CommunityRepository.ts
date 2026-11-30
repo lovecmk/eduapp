@@ -1,6 +1,7 @@
 import type { ICommunityRepository } from '../../domain/repositories/ICommunityRepository';
 import type { CommunitySnapshot } from '../../domain/models/Community';
 import { apiClient } from '../network/ApiClient';
+import { floorsFor, type FloorRule } from '../../domain/buildingFloors';
 
 interface ActivityDTO {
   id: string;
@@ -22,14 +23,14 @@ interface BuildingMonthDTO {
 const FACTION_IDS = ['frost', 'flame', 'volt'] as const;
 type FactionCode = (typeof FACTION_IDS)[number];
 
-function mapFactions(list: BuildingMonthDTO['factions'], floorSize: number) {
+function mapFactions(list: BuildingMonthDTO['factions'], floorSize: number, floorRule: FloorRule) {
   if (!Array.isArray(list) || list.length === 0) return undefined;
   const known = list.filter((f): f is { faction_cd: FactionCode; problems: number } => (FACTION_IDS as readonly string[]).includes(f?.faction_cd));
   if (known.length === 0) return undefined;
   const rows = FACTION_IDS.map((id) => {
       const raw = known.find((f) => f.faction_cd === id)?.problems;
       const problems = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.trunc(raw)) : 0;
-      return { id, problems, floors: Math.floor(problems / Math.max(1, floorSize)) };
+      return { id, problems, floors: floorsFor(problems, floorRule, floorSize) };
     })
     .sort((a, b) => b.floors - a.floors || b.problems - a.problems);
   return rows.length > 0 ? rows : undefined;
@@ -52,6 +53,8 @@ interface CommunityDTO {
   total_cards_all_time?: number;
   building?: {
     floor_size: number;
+    /** 'escalating' 이면 N층에 floor_size×N 문제. 없으면(옛 서버) 고정 층 크기. */
+    floor_rule?: string;
     /** `winner` 는 서버가 정한 그 달 우승 진영('frost'|'flame'|'volt'). */
     current: BuildingMonthDTO;
     history: BuildingMonthDTO[];
@@ -119,7 +122,8 @@ export class CommunityRepository implements ICommunityRepository {
 
 /** 서버 building 응답 매핑 — 아직 미구현이면 누적치로부터 이번 달만 근사 계산. */
 function mapBuilding(dto: CommunityDTO): CommunitySnapshot['building'] {
-  const FLOOR = 20_000;
+  // 서버가 building 을 주지 않을 때의 기본 — 현재 서버 규칙(10문제부터 점증)과 같게 둔다.
+  const FLOOR = 10;
   /**
    * 우승 진영이 비어 있으면 **비운 채로 둔다.**
    *
@@ -129,14 +133,18 @@ function mapBuilding(dto: CommunityDTO): CommunitySnapshot['building'] {
    * 으로 그리고, 이번 달 선두도 단정하지 않는다.
    */
   const suppliedSize = dto.building?.floor_size;
-  const floorSize = typeof suppliedSize === 'number' && Number.isFinite(suppliedSize) && suppliedSize > 0 ? suppliedSize : FLOOR;
+  const supplied = typeof suppliedSize === 'number' && Number.isFinite(suppliedSize) && suppliedSize > 0;
+  const floorSize = supplied ? suppliedSize : FLOOR;
+  // 규칙을 모르는 옛 서버의 floor_size 는 고정 층 크기다. 크기조차 없으면 기본(점증)으로 본다.
+  const floorRule: FloorRule = dto.building?.floor_rule === 'escalating' || !supplied ? 'escalating' : 'flat';
   const withWinner = (m: BuildingMonthDTO) => {
     const { factions, ...rest } = m;
-    return { ...rest, winner: m.winner ?? '', factions: mapFactions(factions, floorSize) };
+    return { ...rest, winner: m.winner ?? '', factions: mapFactions(factions, floorSize, floorRule) };
   };
   if (dto.building) {
     return {
       floorSize,
+      floorRule,
       current: withWinner(dto.building.current),
       history: (dto.building.history ?? []).map(withWinner),
     };
@@ -145,7 +153,8 @@ function mapBuilding(dto: CommunityDTO): CommunitySnapshot['building'] {
   const problems = 0; // Missing monthly aggregates cannot be inferred from all-time totals.
   return {
     floorSize: FLOOR,
-    current: { month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`, label: `${now.getMonth() + 1}월`, problems, floors: Math.floor(problems / FLOOR), winner: '' },
+    floorRule: 'escalating',
+    current: { month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`, label: `${now.getMonth() + 1}월`, problems, floors: floorsFor(problems, 'escalating', FLOOR), winner: '' },
     history: [],
   };
 }

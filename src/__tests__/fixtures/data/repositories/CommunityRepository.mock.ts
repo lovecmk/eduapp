@@ -43,7 +43,7 @@ function makeBuilding(now: Date): SafetyBuilding {
   for (let i = 1; i <= 6; i++) {
     history.push(buildMonth(new Date(now.getFullYear(), now.getMonth() - i, 1), now));
   }
-  return { floorSize: BUILDING_FLOOR_SIZE, current, history };
+  return { floorSize: BUILDING_FLOOR_SIZE, floorRule: 'flat', current, history };
 }
 
 const NAMES = ['김점검', '이안전', '박설비', '최공정', '정위험', '한전기', '오도장', '강분진', '조방재', '윤진단', '서관리', '문점검'];

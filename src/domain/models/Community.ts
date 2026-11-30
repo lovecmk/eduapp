@@ -1,3 +1,4 @@
+import type { FloorRule } from '../buildingFloors';
 // 커뮤니티/실시간 프레즌스 도메인 모델 — "혼자가 아닌 함께 학습" 경험.
 export type ActivityAction = 'mastered' | 'learning' | 'streak' | 'joined';
 
@@ -68,8 +69,9 @@ export interface BuildingMonth {
  * 그대로 매핑하면 되도록 월별 스냅샷 형태로 모델링한다.
  */
 export interface SafetyBuilding {
-  /** 한 층을 올리는 데 필요한 공동 문제 수 */
+  /** 층 크기 — escalating 이면 N층에 floorSize×N 문제, flat 이면 한 층에 floorSize 문제(domain/buildingFloors). */
   floorSize: number;
+  floorRule: FloorRule;
   /** 이번 달(진행 중) */
   current: BuildingMonth;
   /** 지난 달 기록(최신월 → 과거월 순) */
