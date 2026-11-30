@@ -81,6 +81,9 @@ class ApiClient {
   // 첫 refresh 가 토큰을 무효화 → 나머지 refresh 가 전부 실패 → 사용자가 로그아웃된다.
   private refreshInFlight: { epoch: number; promise: Promise<boolean> } | null = null;
 
+  /** 본문 null 을 '없음'이라는 정상 응답으로 받는 요청. 토큰 갱신 재시도에도 같은 init 이 넘어가 유지된다. */
+  private readonly nullableInits = new WeakSet<RequestInit>();
+
   private async request<T>(path: string, init: RequestInit = {}, isRetry = false, epoch = getSessionEpoch()): Promise<T> {
     assertSession(epoch);
     const publicAuth = /^\/inner\/api\/v1\/auth\/(login|register)$/.test(path);
@@ -126,7 +129,7 @@ class ApiClient {
       }
       const body = await readJsonBody(res, controller.signal, (init.method ?? 'GET') !== 'GET');
       assertSession(epoch);
-      return validateResponse<T>(body);
+      return this.nullableInits.has(init) && body === null ? (null as T) : validateResponse<T>(body);
     } catch (e) {
       // fetch 실패(타임아웃 AbortError·네트워크 단절 TypeError)와 본문 읽기 중단을
       // 한 곳에서 ApiError 로 정규화한다 — status 0 = 응답을 완성하지 못한 실패.
@@ -255,13 +258,17 @@ class ApiClient {
    * 응답을 기다리는 경로(앱 부팅의 세션 복구 등)에서 기본 재시도를 그대로 쓰면
    * 오프라인일 때 타임아웃 3회 + 백오프까지 30초 넘게 멈춘 화면을 보여주게 된다.
    */
-  async get<T>(path: string, options: { retries?: number } = {}): Promise<T> {
+  async get<T>(path: string, options: { retries?: number; nullable?: boolean } = {}): Promise<T> {
     const epoch = getSessionEpoch();
     const retries = options.retries ?? GET_RETRIES;
+    const init: RequestInit = { method: 'GET' };
+    // 서버가 '없음'을 200 + null 로 답하는 경로(공개 프로필 등). 이것을 빈 응답 오류(500)로
+    // 바꾸면 재시도까지 돈 뒤 오류 화면이 뜨고, 호출부의 '찾을 수 없음' 분기에 닿지 못한다.
+    if (options.nullable) this.nullableInits.add(init);
     let lastError: unknown;
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        return await this.request<T>(path, { method: 'GET' }, false, epoch);
+        return await this.request<T>(path, init, false, epoch);
       } catch (e) {
         lastError = e;
         const err = toApiError(e);

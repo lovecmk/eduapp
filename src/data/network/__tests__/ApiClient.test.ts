@@ -357,3 +357,17 @@ it('rejects empty GET responses as a server contract error', async () => {
  global.fetch=jest.fn(async()=>({ok:true,status:200,text:async()=>''})) as unknown as typeof fetch;
  await expect(apiClient.get('/inner/api/v1/cards',{retries:0})).rejects.toMatchObject({status:502,kind:'server'});
 });
+
+describe('nullable GET', () => {
+  it('nullable 요청은 200 + null 본문을 null 로 돌려준다(오류·재시도 없음)', async () => {
+    const fetchMock = jest.fn(async () => resp(200, null));
+    (globalThis as { fetch: unknown }).fetch = fetchMock;
+    await expect(apiClient.get('/inner/api/v1/users/1/public', { nullable: true, retries: 2 })).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('일반 GET 의 null 본문은 여전히 빈 응답 오류다', async () => {
+    (globalThis as { fetch: unknown }).fetch = jest.fn(async () => resp(200, null));
+    await expect(apiClient.get('/inner/api/v1/x', { retries: 0 })).rejects.toBeInstanceOf(ApiError);
+  });
+});

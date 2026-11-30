@@ -229,6 +229,9 @@ async function flushPendingQueue(): Promise<number> {
         const err = toApiError(e);
         // 계정 전환 중 취소된 항목은 원래 주인이 돌아올 때 전송한다.
         if (err.kind === 'cancelled') break;
+        // 세션이 끝나 401 을 받은 것은 이 항목의 잘못이 아니다. 지우면 같은 사람이
+        // 다시 로그인해도 그 학습 기록은 영영 돌아오지 않는다 — 남겨 두고 멈춘다.
+        if (err.kind === 'unauthorized') break;
         // 서버에 닿지 못한 것은 이 항목의 잘못이 아니다 — 시도로 세지 않는다.
         if (err.kind !== 'offline') item.attempts += 1;
         if (!err.retryable || item.attempts >= MAX_ATTEMPTS) {

@@ -95,6 +95,14 @@ describe('오프라인 쓰기 큐', () => {
     expect(await pendingCount()).toBe(2); // 순서 보존을 위해 뒤 항목도 건드리지 않는다
   });
 
+  it('세션 만료(401)로 거절된 기록은 버리지 않고 다시 로그인할 때까지 보존한다', async () => {
+    setQueueSender(async () => { throw new ApiError(401, ''); });
+    await enqueue('POST', '/inner/api/v1/a', {});
+    await enqueue('POST', '/inner/api/v1/b', {});
+    expect(await flushQueue()).toBe(0);
+    expect(await pendingCount()).toBe(2);
+  });
+
   it('다시 보내도 실패할 오류(400)는 버리고 다음으로 넘어간다', async () => {
     const seen: string[] = [];
     setQueueSender(async (i: QueuedWrite) => {

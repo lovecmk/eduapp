@@ -36,7 +36,7 @@ export class UserDirectoryRepository implements IUserDirectoryRepository {
   }
 
   async getProfile(id: string): Promise<PublicProfile | null> {
-    const d = await apiClient.get<ProfileDTO | null>(`/inner/api/v1/users/${encodeURIComponent(id)}/public`);
+    const d = await apiClient.get<ProfileDTO | null>(`/inner/api/v1/users/${encodeURIComponent(id)}/public`, { nullable: true });
     if (!d) return null;
     const visibility: ProfileVisibility = {
       searchable: d.visibility?.searchable ?? true,
