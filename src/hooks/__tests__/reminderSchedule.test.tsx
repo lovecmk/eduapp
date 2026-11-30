@@ -4,7 +4,11 @@ import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useReminderSchedule } from '../useReminderSchedule';
 const mockReconcile = jest.fn(async () => {});
-jest.mock('../../data/notifications/NotificationService', () => ({ reconcileDailyReminder: (...args: unknown[]) => mockReconcile(...args as []) }));
+const mockWeekly = jest.fn(async () => {});
+jest.mock('../../data/notifications/NotificationService', () => ({
+  reconcileDailyReminder: (...args: unknown[]) => mockReconcile(...args as []),
+  reconcileWeeklyReport: (...args: unknown[]) => mockWeekly(...args as []),
+}));
 
 let foreground: (state: string) => void;
 const remove = jest.fn();
@@ -43,5 +47,20 @@ it('waits for authentication bootstrap before touching device schedules', async 
   expect(mockReconcile).not.toHaveBeenCalled();
   act(() => { useAuthStore.setState({ bootstrapped: true }); });
   await waitFor(() => expect(mockReconcile).toHaveBeenLastCalledWith('07:30'));
+  view.unmount();
+});
+
+it('weekly report follows its own switch, the master switch and sign-in', async () => {
+  useSettingsStore.setState(state => ({ notifications: { ...state.notifications, weeklyReport: true } }));
+  const view = renderHook(() => useReminderSchedule());
+  await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(true));
+  act(() => { useSettingsStore.getState().updateNotificationSetting('weeklyReport', false); });
+  await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(false));
+  act(() => { useSettingsStore.getState().updateNotificationSetting('weeklyReport', true); });
+  await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(true));
+  act(() => { useSettingsStore.getState().updateNotificationSetting('enabled', false); });
+  await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(false));
+  act(() => { useSettingsStore.getState().updateNotificationSetting('enabled', true); useAuthStore.setState({ user: null }); });
+  await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(false));
   view.unmount();
 });

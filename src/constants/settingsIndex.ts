@@ -156,6 +156,11 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     breadcrumb: [S, '알림'], keywords: ['시간', '시각', '알람', '리마인더', '매일'],
   },
   {
+    id: 'weekly-report', label: '주간 학습 리포트', description: '매주 월요일 아침 지난주 학습 돌아보기',
+    icon: 'bar-chart-outline', group: 'notification', route: '/settings',
+    breadcrumb: [S, '알림'], keywords: ['주간', '리포트', '보고서', '통계', '월요일', 'weekly', '요약'],
+  },
+  {
     id: 'notify-inbox', label: '알림함 열기', description: '받은 알림 확인 · 종류별 끄기',
     icon: 'mail-outline', group: 'notification', route: '/notifications',
     breadcrumb: [S, '알림'], keywords: ['알림함', '수신함', '목록', '받은 알림'],
@@ -186,6 +191,11 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     id: 'high-contrast', label: '고대비 모드', description: '야외 · 저조도 가독성 강화',
     icon: 'sunny-outline', group: 'display', route: '/settings',
     breadcrumb: [S, '화면'], keywords: ['고대비', '대비', '가독성', '접근성', '시인성'],
+  },
+  {
+    id: 'haptics', label: '진동 피드백', description: '버튼 · 카드 넘김 · 정답의 손끝 진동',
+    icon: 'phone-portrait-outline', group: 'display', route: '/settings',
+    breadcrumb: [S, '화면'], keywords: ['진동', '햅틱', 'haptic', '무음', '떨림', '매너'],
   },
 
   // ── 커뮤니티 · 수집 ──────────────────────────────────────────────────
@@ -230,6 +240,11 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     id: 'changelog', label: '업데이트 내역', description: '새 기능 · 개선 사항',
     icon: 'sparkles-outline', group: 'support', route: '/settings',
     breadcrumb: [S, '지원'], keywords: ['업데이트', '버전', '새 기능', 'changelog', '패치'],
+  },
+  {
+    id: 'check-update', label: '최신 버전 확인', description: '새 업데이트가 있으면 바로 받아요',
+    icon: 'cloud-download-outline', group: 'support', route: '/settings',
+    breadcrumb: [S, '지원'], keywords: ['업데이트', '버전', '최신', '새 버전', 'update', '갱신'],
   },
   {
     id: 'system-log', label: '시스템 로그 다운로드', description: '오류 신고 시 함께 보내주세요',
@@ -293,6 +308,11 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   },
 
   // ── 데이터 ───────────────────────────────────────────────────────────
+  {
+    id: 'image-cache', label: '사진 캐시 비우기', description: '사진이 깨져 보이거나 저장 공간이 부족할 때',
+    icon: 'images-outline', group: 'data', route: '/settings',
+    breadcrumb: [S, '데이터'], keywords: ['캐시', '사진', '이미지', '용량', '저장 공간', 'cache', '정리'],
+  },
   {
     id: 'reset', label: '데이터 초기화', description: '이 기기의 로컬 데이터 전체 삭제',
     icon: 'trash-outline', group: 'data', route: '/settings',

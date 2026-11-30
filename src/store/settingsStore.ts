@@ -40,6 +40,8 @@ interface SettingsState {
   prioritizeWeakSpots: boolean;
   /** 카드 넘김 중 '모를 때(빨간 버튼)'에만 미세한 햅틱(ImpactLight)을 준다. */
   dontKnowHaptic: boolean;
+  /** 앱 전체 진동(햅틱) — 끄면 버튼·카드·정답 등 모든 촉각 피드백이 멈춘다(기기 설정). */
+  hapticsEnabled: boolean;
   /** 관심 분야(설비·시설) — 개인화용 */
   interests: InterestField[];
   job: string;
@@ -86,6 +88,7 @@ interface SettingsState {
   toggleOfflineMode: () => void;
   togglePrioritizeWeakSpots: () => void;
   toggleDontKnowHaptic: () => void;
+  toggleHapticsEnabled: () => void;
   toggleInterest: (field: InterestField) => void;
   setProfileImage: (uri: string | null) => void;
   setBio: (bio: string) => void;
@@ -126,6 +129,8 @@ const DEFAULT_SETTINGS = {
   offlineMode: false,
   // 기본 켜짐 — '모를 때'만 살짝 진동해 촉감 피드백을 준다. 설정에서 완전히 끌 수 있다.
   dontKnowHaptic: true,
+  // 기본 켜짐 — 진동이 불편한 사람(회의 중 · 야간)을 위해 한 번에 끌 수 있게 한다.
+  hapticsEnabled: true,
   profileImage: null as string | null,
   // 기본 꺼짐 — 컬렉션·성취 화면 첫 진입 시 안내를 한 번 자동으로 띄운다.
   rewardsGuideSeen: false,
@@ -181,6 +186,7 @@ export const useSettingsStore = create<SettingsState>()(
       toggleOfflineMode: () => set((s) => ({ offlineMode: !s.offlineMode })),
       togglePrioritizeWeakSpots: () => set((s) => ({ prioritizeWeakSpots: !s.prioritizeWeakSpots })),
       toggleDontKnowHaptic: () => set((s) => ({ dontKnowHaptic: !s.dontKnowHaptic })),
+      toggleHapticsEnabled: () => set((s) => ({ hapticsEnabled: !s.hapticsEnabled })),
       toggleInterest: (field) => set((s) => ({
         interests: s.interests.includes(field) ? s.interests.filter((x) => x !== field) : [...s.interests, field],
       })),

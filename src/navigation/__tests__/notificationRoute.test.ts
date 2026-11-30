@@ -18,3 +18,6 @@ it('opens only local question detail routes for community events', () => {
     expect(notificationRoute({ type: 'community', route })).toBeNull();
   }
 });
+it('the weekly learning report opens the stats tab', () => {
+  expect(notificationRoute({ type: 'weekly-report', route: '/(tabs)/stats' })).toBe(ROUTES.stats);
+});

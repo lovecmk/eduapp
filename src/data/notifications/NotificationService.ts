@@ -179,6 +179,47 @@ export async function reconcileDailyReminder(time: string | null): Promise<void>
 
 export async function cancelAllReminders(): Promise<void> {
   await reconcileDailyReminder(null);
+  await reconcileWeeklyReport(false);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 주간 학습 리포트 — 매주 월요일 아침, 지난 한 주를 돌아보는 통계 화면으로 안내한다.
+// 계정 설정 notifications.weeklyReport 가 켜져 있고 기기 알림이 허용된 경우에만 건다.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const WEEKLY_REPORT_ID = 'haru-weekly-report';
+/** 월요일(expo-notifications 는 1=일요일) 08:30 — 출근 직후, 한 주를 시작하며 지난주를 돌아본다. */
+export const WEEKLY_REPORT_SCHEDULE = { weekday: 2, hour: 8, minute: 30 } as const;
+let weeklyQueue: Promise<void> = Promise.resolve();
+
+/** 주간 리포트 예약을 `enabled` 에 맞춘다 — 권한을 묻지 않는다(묻는 일은 설정 화면의 '알림 받기'가 한다). */
+export function reconcileWeeklyReport(enabled: boolean): Promise<void> {
+  const task = weeklyQueue.catch(() => {}).then(async () => {
+    if (!isNative) return;
+    const existing = (await Notifications.getAllScheduledNotificationsAsync()).some(r => r.identifier === WEEKLY_REPORT_ID);
+    const cancel = async () => { if (existing) await Notifications.cancelScheduledNotificationAsync(WEEKLY_REPORT_ID); };
+    if (!enabled) return cancel();
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return cancel();
+    if (existing) return;
+    await ensureAndroidChannel();
+    await Notifications.scheduleNotificationAsync({
+      identifier: WEEKLY_REPORT_ID,
+      content: {
+        title: '지난주 학습 리포트가 준비됐어요',
+        body: '한 주 동안 익힌 카드와 연속 학습 기록을 확인해 보세요.',
+        data: { type: 'weekly-report', route: ROUTES.stats },
+        sound: 'default',
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+        ...WEEKLY_REPORT_SCHEDULE,
+        ...(Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {}),
+      },
+    });
+  });
+  weeklyQueue = task.catch(() => {});
+  return task;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

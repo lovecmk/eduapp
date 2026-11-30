@@ -10,12 +10,15 @@
 //       "손끝 레이어"로만 존재한다.
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useSettingsStore } from '../store/settingsStore';
 
 // 웹에는 촉각 하드웨어가 없다 — 진입점에서 한 번만 판별해 매 호출의 분기를 없앤다.
 const supported = Platform.OS !== 'web';
 
 function run(effect: () => Promise<unknown>): void {
   if (!supported) return;
+  // 설정 › 화면 › 진동 피드백을 끄면 모든 촉각 신호를 멈춘다('모를 때' 진동 포함).
+  if (!useSettingsStore.getState().hapticsEnabled) return;
   // 실패(미지원 기기·권한·에뮬레이터)는 조용히 삼킨다. 촉감이 없다고 흐름이 멈추면 안 된다.
   try { effect().catch(() => {}); } catch { /* 네이티브 모듈이 동기로 실패해도 터치 동작은 이어간다. */ }
 }

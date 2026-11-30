@@ -8,7 +8,7 @@ const mockRequestPermission = jest.fn();
 const mockNext = jest.fn();
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, Vibration: { vibrate: jest.fn() }, NativeModules: { ReminderAlarm: { getStatus: () => mockAccess(), openExactSettings: jest.fn() } } }));
 jest.mock('expo-notifications', () => ({
-  setNotificationHandler: jest.fn(), AndroidImportance: { HIGH: 4 }, SchedulableTriggerInputTypes: { DAILY: 'daily' },
+  setNotificationHandler: jest.fn(), AndroidImportance: { HIGH: 4 }, SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly' },
   setNotificationChannelAsync: (...args: unknown[]) => mockChannel(...args),
   getPermissionsAsync: () => mockPermission(), requestPermissionsAsync: () => mockRequestPermission(),
   getAllScheduledNotificationsAsync: async () => [...mockSchedules.values()],
@@ -21,7 +21,7 @@ jest.mock('../../network/env', () => ({ env: { apiBaseUrl: '' } }));
 jest.mock('../../network/ApiClient', () => ({ apiClient: {} }));
 jest.mock('../../storage/secureStorage', () => ({ secureStorage: { getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn() }, StorageKeys: { pushToken: 'devicePushToken' } }));
 jest.mock('../../../utils/haptics', () => ({ hapticSuccess: jest.fn() }));
-import { reconcileDailyReminder, requestNotificationPermission } from '../NotificationService';
+import { reconcileDailyReminder, reconcileWeeklyReport, requestNotificationPermission } from '../NotificationService';
 import { useReminderStatusStore } from '../../../store/reminderStatusStore';
 
 const access = { exact: true, notificationsEnabled: true, channelEnabled: true };
@@ -124,4 +124,29 @@ it('cleans up legacy three-hour alarms without cancelling an immediate test noti
   await reconcileDailyReminder('08:00');
   expect(mockSchedules.has('legacy-10800')).toBe(false);
   expect(mockSchedules.has('legacy-1')).toBe(true);
+});
+
+describe('weekly learning report', () => {
+  it('schedules one Monday 08:30 report that opens the stats tab, without asking permission', async () => {
+    await reconcileWeeklyReport(true); await reconcileWeeklyReport(true);
+    expect(mockSchedule).toHaveBeenCalledTimes(1);
+    const report = mockSchedules.get('haru-weekly-report');
+    expect(report.trigger).toEqual({ type: 'weekly', weekday: 2, hour: 8, minute: 30, channelId: 'study-reminders' });
+    expect(report.content.data).toEqual({ type: 'weekly-report', route: '/(tabs)/stats' });
+    expect(mockRequestPermission).not.toHaveBeenCalled();
+  });
+  it('does not schedule without permission and cancels when turned off', async () => {
+    mockPermission.mockResolvedValueOnce({ status: 'denied' });
+    await reconcileWeeklyReport(true);
+    expect(mockSchedules.has('haru-weekly-report')).toBe(false);
+    await reconcileWeeklyReport(true);
+    await reconcileWeeklyReport(false);
+    expect(mockSchedules.has('haru-weekly-report')).toBe(false);
+  });
+  it('is not mistaken for the daily reminder', async () => {
+    await reconcileWeeklyReport(true);
+    await reconcileDailyReminder('07:30');
+    await reconcileDailyReminder(null);
+    expect(mockSchedules.has('haru-weekly-report')).toBe(true);
+  });
 });

@@ -4,6 +4,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'expo-image';
+import { checkAppUpdateNow, applyCheckedUpdate } from '../src/data/update/manualUpdateCheck';
 import { useTheme } from '../src/theme/ThemeProvider';
 import { useSettingsStore, type ThemeMode, type FontScale } from '../src/store/settingsStore';
 import { useAuthStore } from '../src/store/authStore';
@@ -84,15 +86,18 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
   const [resetOpen, setResetOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateReadyOpen, setUpdateReadyOpen] = useState(false);
+  const [clearingImages, setClearingImages] = useState(false);
 
   const {
     themeMode, fontScale: fontScaleSetting, highContrast,
     notifications, biometricLoginEnabled, shuffleCards, keepScreenOn, offlineMode,
-    prioritizeWeakSpots, dontKnowHaptic, showAchievementBadge, collectionEnabled,
+    prioritizeWeakSpots, dontKnowHaptic, hapticsEnabled, showAchievementBadge, collectionEnabled,
     setThemeMode, setFontScale, toggleHighContrast,
     updateNotificationSetting, setBiometricLogin,
     toggleShuffleCards, toggleKeepScreenOn, toggleOfflineMode, togglePrioritizeWeakSpots,
-    toggleDontKnowHaptic, toggleAchievementBadge, toggleCollectionEnabled, resetAll,
+    toggleDontKnowHaptic, toggleHapticsEnabled, toggleAchievementBadge, toggleCollectionEnabled, resetAll,
     ambientTheme, setAmbientTheme, pushRecentSetting,
   } = useSettingsStore();
 
@@ -160,6 +165,42 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
     if (!(await authenticateWithBiometrics('생체인증 잠금 켜기'))) return;
     setBiometricLogin(true);
     useAuthStore.getState().unlock();
+  };
+
+  /** 지원 › 최신 버전 확인 — 누른 순간 한 번 확인하고, 받아 두었으면 재시작을 묻는다. */
+  const checkUpdate = async () => {
+    if (checkingUpdate) return;
+    pushRecentSetting('check-update');
+    setCheckingUpdate(true);
+    try {
+      const result = await checkAppUpdateNow();
+      if (result === 'ready') setUpdateReadyOpen(true);
+      else if (result === 'unsupported') toast('이 빌드는 앱 안에서 업데이트할 수 없어요', 'info', 2400);
+      else toast(`최신 버전을 쓰고 있어요 (v${env.build.version})`, 'success');
+    } catch {
+      toast('업데이트를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.', 'warn', 2600);
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  /**
+   * 데이터 › 사진 캐시 비우기 — 카드 · 컬렉션 사진의 기기 캐시만 지운다.
+   * 로그인 · 학습 기록 · 설정은 그대로라 '데이터 초기화'보다 훨씬 가벼운 처방이다
+   * (사진이 깨져 보이거나 저장 공간이 부족할 때).
+   */
+  const clearImageCache = async () => {
+    if (clearingImages) return;
+    pushRecentSetting('image-cache');
+    setClearingImages(true);
+    try {
+      await Promise.all([Image.clearDiskCache(), Image.clearMemoryCache()]);
+      toast('사진 캐시를 비웠어요. 다음에 볼 때 새로 불러와요.', 'success', 2200);
+    } catch {
+      toast('사진 캐시를 비우지 못했어요', 'warn');
+    } finally {
+      setClearingImages(false);
+    }
   };
 
   const doReset = async () => {
@@ -357,7 +398,7 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 icon="pulse-outline"
                 label="'모를 때' 진동"
                 description="빨간 버튼(다음에 한번 더)에만 미세한 진동"
-                right={<Switch label="'모를 때' 진동" value={dontKnowHaptic} onValueChange={toggleDontKnowHaptic} />}
+                right={<Switch label="'모를 때' 진동" value={dontKnowHaptic} disabled={!hapticsEnabled} onValueChange={toggleDontKnowHaptic} />}
               />
               <SettingsItem
                 anchorId="offline"
@@ -385,6 +426,13 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 label="커뮤니티 알림"
                 description="내 질문의 답글 · 질문과 답글의 좋아요"
                 right={<Switch label="커뮤니티 알림" value={notifications.communityAlerts} disabled={!notifications.enabled} onValueChange={v => updateNotificationSetting('communityAlerts', v)} />}
+              />
+              <SettingsItem
+                anchorId="weekly-report"
+                icon="bar-chart-outline"
+                label="주간 학습 리포트"
+                description={Platform.OS === 'web' ? '모바일 앱에서 받을 수 있어요' : '매주 월요일 아침 8:30 · 지난주 학습 돌아보기'}
+                right={<Switch label="주간 학습 리포트" value={notifications.weeklyReport} disabled={!notifications.enabled} onValueChange={v => updateNotificationSetting('weeklyReport', v)} />}
               />
               <SettingsItem
                 anchorId="notify-time"
@@ -455,6 +503,15 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 description="야외 · 저조도 가독성 강화"
                 right={<Switch label="고대비 모드" value={highContrast} onValueChange={toggleHighContrast} />}
               />
+              {Platform.OS !== 'web' && (
+                <SettingsItem
+                  anchorId="haptics"
+                  icon="phone-portrait-outline"
+                  label="진동 피드백"
+                  description="버튼 · 카드 넘김 · 정답의 손끝 진동"
+                  right={<Switch label="진동 피드백" value={hapticsEnabled} onValueChange={toggleHapticsEnabled} />}
+                />
+              )}
             </SettingsGroup>
 
             {/* ── 커뮤니티 · 수집 ──────────────────────────────────── */}
@@ -523,6 +580,13 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 onPress={() => { pushRecentSetting('changelog'); setChangelogOpen(true); }}
               />
               <SettingsItem
+                anchorId="check-update"
+                icon="cloud-download-outline"
+                label="최신 버전 확인"
+                description={checkingUpdate ? '확인하고 있어요…' : '새 업데이트가 있으면 바로 받아요'}
+                onPress={() => { void checkUpdate(); }}
+              />
+              <SettingsItem
                 anchorId="system-log"
                 icon="download-outline"
                 label="시스템 로그 다운로드"
@@ -546,6 +610,13 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
 
             {/* ── 데이터 ───────────────────────────────────────────── */}
             <SettingsGroup title="데이터">
+              <SettingsItem
+                anchorId="image-cache"
+                icon="images-outline"
+                label="사진 캐시 비우기"
+                description={clearingImages ? '비우고 있어요…' : '사진이 깨져 보이거나 저장 공간이 부족할 때'}
+                onPress={() => { void clearImageCache(); }}
+              />
               <SettingsItem
                 anchorId="reset"
                 icon="trash-outline"
@@ -659,6 +730,19 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
 
       {/* 업데이트 내역 */}
       <ChangelogModal visible={changelogOpen} onClose={() => setChangelogOpen(false)} />
+
+      {/* 최신 버전 받음 → 재시작 확인 */}
+      <CenterModal visible={updateReadyOpen} onClose={() => setUpdateReadyOpen(false)} title="새 버전" icon="cloud-download-outline">
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ color: c.textSecondary, fontSize: 13 * fs, lineHeight: 20, textAlign: 'center', marginBottom: 20 }}>
+            새 버전을 받아 두었어요.{'\n'}지금 다시 시작하면 바로 적용돼요.
+          </Text>
+          <Button label="지금 다시 시작" onPress={() => { setUpdateReadyOpen(false); void applyCheckedUpdate(); }} style={{ width: '100%' }} />
+          <Pressable accessibilityRole="button" onPress={() => setUpdateReadyOpen(false)} style={{ paddingVertical: 14 }}>
+            <Text style={{ color: c.textSecondary, fontWeight: '600', fontFamily: fontCute }}>다음에 실행할 때 적용</Text>
+          </Pressable>
+        </View>
+      </CenterModal>
 
       {/* 로그아웃 확인 */}
       <CenterModal visible={logoutOpen} onClose={() => setLogoutOpen(false)} title="로그아웃" icon="log-out-outline">
