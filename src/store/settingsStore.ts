@@ -24,6 +24,8 @@ interface SettingsState {
     dailyReminderTime: string;
     reviewAlerts: boolean;
     weeklyReport: boolean;
+    /** 주간 학습 리포트(월요일 기기 알림) — 기본 꺼짐. */
+    weeklyDigest: boolean;
     /** 인앱 푸시 알림 */
     inApp: boolean;
     /** 이메일 알림 */

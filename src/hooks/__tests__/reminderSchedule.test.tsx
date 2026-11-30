@@ -51,12 +51,12 @@ it('waits for authentication bootstrap before touching device schedules', async 
 });
 
 it('weekly report follows its own switch, the master switch and sign-in', async () => {
-  useSettingsStore.setState(state => ({ notifications: { ...state.notifications, weeklyReport: true } }));
+  useSettingsStore.setState(state => ({ notifications: { ...state.notifications, weeklyDigest: true } }));
   const view = renderHook(() => useReminderSchedule());
   await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(true));
-  act(() => { useSettingsStore.getState().updateNotificationSetting('weeklyReport', false); });
+  act(() => { useSettingsStore.getState().updateNotificationSetting('weeklyDigest', false); });
   await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(false));
-  act(() => { useSettingsStore.getState().updateNotificationSetting('weeklyReport', true); });
+  act(() => { useSettingsStore.getState().updateNotificationSetting('weeklyDigest', true); });
   await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(true));
   act(() => { useSettingsStore.getState().updateNotificationSetting('enabled', false); });
   await waitFor(() => expect(mockWeekly).toHaveBeenLastCalledWith(false));

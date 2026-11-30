@@ -432,7 +432,7 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 icon="bar-chart-outline"
                 label="주간 학습 리포트"
                 description={Platform.OS === 'web' ? '모바일 앱에서 받을 수 있어요' : '매주 월요일 아침 8:30 · 지난주 학습 돌아보기'}
-                right={<Switch label="주간 학습 리포트" value={notifications.weeklyReport} disabled={!notifications.enabled} onValueChange={v => updateNotificationSetting('weeklyReport', v)} />}
+                right={<Switch label="주간 학습 리포트" value={notifications.weeklyDigest} disabled={!notifications.enabled} onValueChange={v => updateNotificationSetting('weeklyDigest', v)} />}
               />
               <SettingsItem
                 anchorId="notify-time"

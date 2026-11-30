@@ -27,6 +27,11 @@ export interface AccountNotificationSettings {
   dailyReminderTime: string;
   reviewAlerts: boolean;
   weeklyReport: boolean;
+  /**
+   * 주간 학습 리포트(월요일 기기 알림) — 기본 꺼짐. weeklyReport 는 기능이 없던 시절 기본값 true 가
+   * 그대로 동기화돼 사람의 선택이 아니므로, 새 값(weekly_digest_yn)으로 받는다.
+   */
+  weeklyDigest: boolean;
   inApp: boolean;
   email: boolean;
   /** 마케팅 정보 수신 동의 — 기기가 아니라 사람에게 붙는 선택이다. */
@@ -105,6 +110,7 @@ export function normalizeAccountSettings(
           : base.notifications.dailyReminderTime,
       reviewAlerts: bool(n.reviewAlerts, base.notifications.reviewAlerts),
       weeklyReport: bool(n.weeklyReport, base.notifications.weeklyReport),
+      weeklyDigest: bool(n.weeklyDigest, base.notifications.weeklyDigest),
       inApp: bool(n.inApp, base.notifications.inApp),
       email: bool(n.email, base.notifications.email),
       marketing: bool(n.marketing, base.notifications.marketing),
@@ -138,6 +144,7 @@ export const DEFAULT_ACCOUNT_SETTINGS: AccountSettings = {
     dailyReminderTime: '09:00',
     reviewAlerts: true,
     weeklyReport: true,
+    weeklyDigest: false,
     inApp: true,
     email: false,
     marketing: false,

@@ -20,7 +20,7 @@ export function useReminderSchedule(): void {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const enabled = useSettingsStore((s) => s.notifications.enabled);
   const time = useSettingsStore((s) => s.notifications.dailyReminderTime);
-  const weeklyReport = useSettingsStore((s) => s.notifications.weeklyReport);
+  const weeklyDigest = useSettingsStore((s) => s.notifications.weeklyDigest);
   const [hydrated, setHydrated] = useState(useSettingsStore.persist.hasHydrated());
   useEffect(() => {
     if (useSettingsStore.persist.hasHydrated()) { setHydrated(true); return; }
@@ -35,12 +35,12 @@ export function useReminderSchedule(): void {
         logger.warn('reminder.reconcile_failed', { reason: String(e) });
       });
       // 주간 학습 리포트 — 같은 규칙(로그인 · 알림 받기)에 이 항목의 스위치를 더한다.
-      void reconcileWeeklyReport(!!userId && enabled && weeklyReport).catch((e) => {
+      void reconcileWeeklyReport(!!userId && enabled && weeklyDigest).catch((e) => {
         logger.warn('weekly_report.reconcile_failed', { reason: String(e) });
       });
     };
     update();
     const listener = AppState.addEventListener('change', state => { if (state === 'active') update(); });
     return () => listener.remove();
-  }, [bootstrapped, hydrated, userId, enabled, time, weeklyReport]);
+  }, [bootstrapped, hydrated, userId, enabled, time, weeklyDigest]);
 }

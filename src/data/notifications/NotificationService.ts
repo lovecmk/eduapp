@@ -184,7 +184,7 @@ export async function cancelAllReminders(): Promise<void> {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 주간 학습 리포트 — 매주 월요일 아침, 지난 한 주를 돌아보는 통계 화면으로 안내한다.
-// 계정 설정 notifications.weeklyReport 가 켜져 있고 기기 알림이 허용된 경우에만 건다.
+// 계정 설정 notifications.weeklyDigest(기본 꺼짐)가 켜져 있고 기기 알림이 허용된 경우에만 건다.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const WEEKLY_REPORT_ID = 'haru-weekly-report';

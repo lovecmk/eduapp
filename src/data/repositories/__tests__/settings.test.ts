@@ -110,3 +110,22 @@ describe('MockSettingsRepository', () => {
     expect(snap).toEqual({ settings: {}, updatedAt: null, present: false });
   });
 });
+
+describe('주간 학습 리포트 선택', () => {
+  it('기본은 꺼짐이고, 옛 weekly_report_yn=true 로는 켜지지 않는다', async () => {
+    expect(DEFAULT_ACCOUNT_SETTINGS.notifications.weeklyDigest).toBe(false);
+    get.mockResolvedValue({ notifications: { weekly_report_yn: true }, updated_at: '2026-11-30T00:00:00.000Z' });
+    const snap = await repo.pull();
+    const merged = normalizeAccountSettings(snap.settings, DEFAULT_ACCOUNT_SETTINGS);
+    expect(merged.notifications.weeklyDigest).toBe(false);
+  });
+
+  it('새 키 weekly_digest_yn 으로 주고받는다', async () => {
+    get.mockResolvedValue({ notifications: { weekly_digest_yn: true }, updated_at: '2026-11-30T00:00:00.000Z' });
+    expect((await repo.pull()).settings.notifications?.weeklyDigest).toBe(true);
+    postDurable.mockResolvedValue({});
+    const settings: AccountSettings = { ...DEFAULT_ACCOUNT_SETTINGS, notifications: { ...DEFAULT_ACCOUNT_SETTINGS.notifications, weeklyDigest: true } };
+    await repo.push(settings, new Date('2026-11-30T00:00:00Z'));
+    expect(JSON.stringify(postDurable.mock.calls[0])).toContain('"weekly_digest_yn":true');
+  });
+});

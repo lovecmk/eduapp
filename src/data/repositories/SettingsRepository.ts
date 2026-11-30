@@ -13,6 +13,7 @@ interface SettingsDTO {
     daily_reminder_time?: string;
     review_alerts_yn?: boolean;
     weekly_report_yn?: boolean;
+    weekly_digest_yn?: boolean;
     in_app_yn?: boolean;
     email_yn?: boolean;
     marketing_yn?: boolean;
@@ -53,6 +54,7 @@ function toPatch(dto: SettingsDTO): AccountSettingsPatch {
       dailyReminderTime: n.daily_reminder_time,
       reviewAlerts: n.review_alerts_yn,
       weeklyReport: n.weekly_report_yn,
+      weeklyDigest: n.weekly_digest_yn,
       inApp: n.in_app_yn,
       email: n.email_yn,
       marketing: n.marketing_yn,
@@ -89,6 +91,7 @@ function toDTO(s: AccountSettings, updatedAt: Date): SettingsDTO {
       daily_reminder_time: s.notifications.dailyReminderTime,
       review_alerts_yn: s.notifications.reviewAlerts,
       weekly_report_yn: s.notifications.weeklyReport,
+      weekly_digest_yn: s.notifications.weeklyDigest,
       in_app_yn: s.notifications.inApp,
       email_yn: s.notifications.email,
       marketing_yn: s.notifications.marketing,
