@@ -1,9 +1,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, ScrollView, Pressable, RefreshControl, StyleSheet, FlatList } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, Text, ScrollView, Pressable, RefreshControl, StyleSheet, FlatList, SectionList, BackHandler } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTheme } from '../src/theme/ThemeProvider';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { SearchBar } from '../src/components/ui/SearchBar';
@@ -71,6 +71,27 @@ export default function ContentsScreen() {
   );
   const keyExtractor = useCallback((item: LearningCard) => item.id, []);
 
+  // 과정 상세는 이 화면 안의 상태다. 뒤로가기(헤더 ← · 안드로이드 하드웨어)는 화면을 떠나 홈으로
+  // 가지 말고 과정 목록으로 돌아와야 한다. 포커스일 때만 듣는다 — 카드 상세로 들어간 동안에는
+  // 그 화면의 뒤로가기가 우선이다.
+  const closeTrack = useCallback(() => setActiveId(null), []);
+  useFocusEffect(
+    useCallback(() => {
+      if (!activeId) return undefined;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setActiveId(null);
+        return true;
+      });
+      return () => sub.remove();
+    }, [activeId]),
+  );
+
+  // 한 과정에 카드가 수천 장(예: 영어 4,800여 장)일 수 있다. 전부 한 번에 그리면 메모리가 넘쳐
+  // 앱이 멈추거나 꺼진다 — 난이도 구역을 SectionList 로 가상화해 보이는 만큼만 그린다.
+  const sections = useMemo(() => (active ? DIFF_ORDER
+    .filter((d) => active.byDifficulty[d].length > 0)
+    .map((d) => ({ difficulty: d, data: active.byDifficulty[d] })) : []), [active]);
+
   if (isLoading && allCards.length === 0 && !error) {
     return <View style={{ flex: 1, backgroundColor: c.bg }}><ScreenHeader title="학습 목표" /><ContentsSkeleton /></View>;
   }
@@ -87,7 +108,7 @@ export default function ContentsScreen() {
     windowSize: 7,
     removeClippedSubviews: true,
     refreshControl: <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />,
-    // 본문 칼럼은 아래 과정 상세(ScrollView)와 같아야 한다. 목록에만 폭 제한이
+    // 본문 칼럼은 아래 과정 상세 목록과 같아야 한다. 목록에만 폭 제한이
     // 없으면 넓은 화면(웹·태블릿)에서 목록은 화면 끝까지 늘어났다가, 과정을 열면
     // 갑자기 560px 로 좁아진다 — 같은 화면 안에서 폭이 뛴다.
     contentContainerStyle: { paddingBottom: 40, ...contentColumn },
@@ -102,7 +123,7 @@ export default function ContentsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScreenHeader title="학습 목표" />
+      <ScreenHeader title="학습 목표" onBack={active && !searchResults ? closeTrack : undefined} />
       {searchBar}
 
       {searchResults ? (
@@ -119,14 +140,14 @@ export default function ContentsScreen() {
           }
         />
       ) : active ? (
-        /* --- 선택된 과정: 난이도별 문제 --- */
-        <ScrollView
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
-          contentContainerStyle={{ paddingBottom: 40, ...contentColumn }}
-          showsVerticalScrollIndicator={false}
-        >
-          <TrackDetail progress={active} onBack={() => setActiveId(null)} onCard={goCard} />
-        </ScrollView>
+        /* --- 선택된 과정: 난이도별 문제(가상화) --- */
+        <SectionList
+          {...perfProps}
+          sections={sections}
+          stickySectionHeadersEnabled={false}
+          ListHeaderComponent={<TrackHeader progress={active} onBack={closeTrack} />}
+          renderSectionHeader={({ section }) => <DifficultyHeader difficulty={section.difficulty} count={section.data.length} />}
+        />
       ) : (
         /* --- 과정 선택(목표) + 전체 둘러보기(가상화) --- */
         <FlatList
@@ -165,12 +186,10 @@ export default function ContentsScreen() {
 }
 
 /* ---------- 과정 상세: 난이도별 섹션 ---------- */
-function TrackDetail({ progress, onBack, onCard }: {
-  progress: TrackProgress; onBack: () => void; onCard: (id: string) => void;
-}) {
+function TrackHeader({ progress, onBack }: { progress: TrackProgress; onBack: () => void }) {
   const { theme, fontScale: fs } = useTheme();
   const c = theme.colors;
-  const { track, total, mastered, pct, byDifficulty } = progress;
+  const { track, total, mastered, pct } = progress;
 
   return (
     <View>
@@ -202,28 +221,19 @@ function TrackDetail({ progress, onBack, onCard }: {
         </View>
       </Animated.View>
 
-      {/* 난이도별 문제 */}
-      <View style={{ paddingHorizontal: 20, paddingTop: 18 }}>
-        {DIFF_ORDER.map((d) => {
-          const cards = byDifficulty[d];
-          if (cards.length === 0) return null;
-          const meta = getDifficultyMeta(theme, d);
-          return (
-            <View key={d} style={{ marginBottom: 18 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: meta.color }} />
-                <Text style={{ color: c.textPrimary, fontSize: 14 * fs, fontFamily: fontDisplay }}>{meta.label}</Text>
-                <Text style={{ color: c.textSecondary, fontSize: 12, fontFamily: fontMono }}>{cards.length}문제</Text>
-              </View>
-              {cards.map((card, i) => (
-                <Animated.View key={card.id} entering={FadeInDown.delay(Math.min(i, 6) * 40).duration(300)}>
-                  <ContentRow card={card} onPress={() => onCard(card.id)} />
-                </Animated.View>
-              ))}
-            </View>
-          );
-        })}
-      </View>
+    </View>
+  );
+}
+
+function DifficultyHeader({ difficulty, count }: { difficulty: CardDifficulty; count: number }) {
+  const { theme, fontScale: fs } = useTheme();
+  const c = theme.colors;
+  const meta = getDifficultyMeta(theme, difficulty);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 10, backgroundColor: c.bg }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: meta.color }} />
+      <Text style={{ color: c.textPrimary, fontSize: 14 * fs, fontFamily: fontDisplay }}>{meta.label}</Text>
+      <Text style={{ color: c.textSecondary, fontSize: 12, fontFamily: fontMono }}>{count}문제</Text>
     </View>
   );
 }

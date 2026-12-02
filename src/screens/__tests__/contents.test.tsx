@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ContentsScreen from '../../../app/contents';
 import { ThemeProvider } from '../../theme/ThemeProvider';
@@ -7,7 +8,14 @@ import type { LearningCard } from '../../domain/models/LearningCard';
 
 const mockPush = jest.fn();
 let mockCards: LearningCard[] = [];
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+const mockBack = jest.fn();
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual('react');
+  return {
+    useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: jest.fn() }),
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+  };
+});
 jest.mock('../../hooks/useCards', () => ({
   useAllCards: () => ({ data: mockCards, isLoading: false, error: null, refetch: jest.fn() }),
 }));
@@ -23,6 +31,7 @@ function show() {
 }
 beforeEach(() => {
   mockPush.mockClear();
+  mockBack.mockClear();
   mockCards = [card('water1', 'WATEREXT', '수계소화설비'), card('water2', 'WATEREXT', '수계소화설비'), card('alarm', 'ALARM', '경보설비')];
 });
 
@@ -52,4 +61,39 @@ it('배포 카드가 없으면 자격증·기술사 예고 과정이나 빈 과�
   expect(view.queryAllByRole('button', { name: /과정, \d+문제/ })).toHaveLength(0);
   expect(view.queryByText('산업안전기사')).toBeNull();
   expect(view.queryByText('소방기술사 대비')).toBeNull();
+});
+
+it('과정 상세에서 뒤로가기는 홈이 아니라 과정 목록으로 돌아온다', () => {
+  const handlers: (() => boolean | null | undefined)[] = [];
+  const spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, h) => {
+    handlers.push(h);
+    return { remove: () => handlers.splice(handlers.indexOf(h), 1) };
+  });
+  const view = show();
+  fireEvent.press(view.getByRole('button', { name: '수계소화설비 과정, 2문제' }));
+  fireEvent.press(view.getByRole('button', { name: '뒤로 가기' }));
+  expect(mockBack).not.toHaveBeenCalled();
+  expect(view.getByRole('button', { name: '경보설비 과정, 1문제' })).toBeTruthy();
+
+  fireEvent.press(view.getByRole('button', { name: '수계소화설비 과정, 2문제' }));
+  expect(handlers).toHaveLength(1);
+  let handled: boolean | null | undefined;
+  act(() => { handled = handlers[handlers.length - 1](); });
+  expect(handled).toBe(true);
+  expect(view.getByRole('button', { name: '경보설비 과정, 1문제' })).toBeTruthy();
+  expect(handlers).toHaveLength(0);
+
+  fireEvent.press(view.getByRole('button', { name: '뒤로 가기' }));
+  expect(mockBack).toHaveBeenCalledTimes(1);
+  spy.mockRestore();
+});
+
+it('카드가 수천 장인 과정도 한 번에 다 그리지 않는다', () => {
+  mockCards = Array.from({ length: 5000 }, (_, i) => card(`en${i}`, 'LANGUAGE', '외국어'));
+  const view = show();
+  fireEvent.press(view.getByRole('button', { name: '외국어 과정, 5000문제' }));
+  expect(view.getByText('5000문제')).toBeTruthy();
+  expect(view.getByText('en0 질문')).toBeTruthy();
+  expect(view.queryByText('en4999 질문')).toBeNull();
+  expect(view.queryAllByText(/^en\d+ 질문$/).length).toBeLessThan(100);
 });
