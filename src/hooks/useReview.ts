@@ -26,7 +26,9 @@ export function useReview() {
     if (allCards.length > 0) ensureSeeded(allCards.map((c) => c.id));
   }, [allCards, ensureSeeded]);
 
-  const now = Date.now();
+  // 분 단위로 내린다 — Date.now() 를 그대로 의존값에 두면 매 렌더마다 계획을 새로 짜서
+  // 카드 수천 장(영어)을 렌더마다 거르고 정렬하고, 덱(dueCards)도 매번 새 배열이 된다.
+  const now = Math.floor(Date.now() / 60_000) * 60_000;
 
   /**
    * 오늘의 복습 계획 — 무엇을 어떤 순서로 볼지는 도메인(reviewPlan)이 정한다.

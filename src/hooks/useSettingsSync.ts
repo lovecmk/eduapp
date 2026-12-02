@@ -67,6 +67,10 @@ export function useSettingsSync(): void {
     let inFlight = false;
     let hydrated = false;
     let initialReadFinished = false;
+    // 서버가 지금 어느 학습 분야(점검 · 영어)로 카드를 거르는지 — 처음 읽은 서버 설정에서 정하고,
+    // 보낸 설정이 이것과 다르면 카드 목록 · 오늘의 학습을 다시 받는다. (이전 전송값과만 비교하면
+    // 로그인 직후 첫 전송처럼 비교할 값이 없는 경로에서 분야가 바뀌어도 다시 받지 않았다.)
+    let servedTrack: ReturnType<typeof learningTrackOf> | null = null;
     restoring('settings', userId, epoch);
 
     /** 스토어 변경이 '사용자의 손'이 아님을 표시하고 실행한다. */
@@ -93,12 +97,13 @@ export function useSettingsSync(): void {
       const at = store.accountUpdatedAt || Date.now();
       inFlight = true;
       try {
-        const previousTrack = synced ? learningTrackOf((JSON.parse(synced) as AccountSettings).interests) : null;
         await settingsRepository.push(settings, new Date(at));
         if (cancelled || epoch !== getSessionEpoch()) return;
         synced = print;
         // 학습 분야(점검 · 영어)를 바꿨다 — 서버가 새 분야로 거르므로 카드 목록과 오늘의 학습을 다시 받는다.
-        if (previousTrack !== null && previousTrack !== learningTrackOf(settings.interests)) {
+        const track = learningTrackOf(settings.interests);
+        if (servedTrack !== track) {
+          servedTrack = track;
           void queryClient.invalidateQueries({ queryKey: ['cards'] });
           void queryClient.invalidateQueries({ queryKey: [DAILY_ASSIGNMENT_KEY] });
         }
@@ -135,6 +140,7 @@ export function useSettingsSync(): void {
         const snap = await settingsRepository.pull();
         if (cancelled || epoch !== getSessionEpoch()) return;
         initialReadFinished = true;
+        servedTrack = learningTrackOf(snap.present ? snap.settings.interests : null);
         restored('settings', userId, epoch, 'ready');
         const store = useSettingsStore.getState();
         const local = currentSettings();

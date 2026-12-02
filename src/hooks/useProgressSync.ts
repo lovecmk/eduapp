@@ -154,7 +154,11 @@ export function useProgressSync(): void {
               try { useSrsStore.getState().applyServer({ cards: snap.cards, history: snap.history, dailyGoals: snap.dailyGoals }); }
               finally { applyingServer.current = false; }
             } catch { /* The queued/local schedule remains available during an outage. */ }
-            for (const key of ['cards', 'daily-assignment', 'stats']) void queryClient.invalidateQueries({ queryKey: [key] });
+            for (const key of ['daily-assignment', 'stats']) void queryClient.invalidateQueries({ queryKey: [key] });
+            // 카드 목록은 수천 장(영어 4,800여 장)이다. 채점마다 다시 받으면 화면 전환이 버벅이고
+            // 메모리가 튄다 — 이 카드의 상태는 위에서 이미 고쳐 두었으니 '오래됨'만 표시하고
+            // 다음에 목록을 새로 열 때 받는다.
+            void queryClient.invalidateQueries({ queryKey: ['cards'], refetchType: 'none' });
           })
           .catch((e) => {
             // 다시 보낼 수 있도록 표식을 되돌린다 — 그러지 않으면 이 채점은

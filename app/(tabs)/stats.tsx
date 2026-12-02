@@ -14,6 +14,8 @@ import { useDailyQuota } from '../../src/hooks/useDailyQuota';
 import { contentColumn } from '../../src/theme/layout';
 import { percent } from '../../src/utils/percent';
 import { calcEmblems, getEmblemIcon } from '../../src/utils/emblems';
+import { learningTrackOf } from '../../src/constants/interests';
+import { useSettingsStore } from '../../src/store/settingsStore';
 
 function StatTile({ icon, color, value, label }: { icon: keyof typeof Ionicons.glyphMap; color: string; value: string; label: string }) {
   const { theme, fontScale } = useTheme();
@@ -91,11 +93,12 @@ export default function StatsScreen() {
   }, [allCards]);
 
   // 분야별 엠블럼 — 카드가 없는 분야도 빈 칸으로 보인다(무엇을 채우면 되는지 알 수 있게).
+  const learningTrack = useSettingsStore((s) => learningTrackOf(s.interests));
   const emblems = useMemo(() => {
     const map = new Map<string, { total: number; mastered: number }>();
     for (const [cat, st] of categoryStats) map.set(cat, { total: st.total, mastered: st.mastered });
-    return calcEmblems(map);
-  }, [categoryStats]);
+    return calcEmblems(map, learningTrack);
+  }, [categoryStats, learningTrack]);
 
   // 진도율 — 분모가 0 이거나 서버 합계가 어긋나도 0~100 을 벗어나지 않게(percent 주석 참고).
   const progressPct = percent(stats?.totalLearned ?? 0, stats?.totalCards ?? 0);

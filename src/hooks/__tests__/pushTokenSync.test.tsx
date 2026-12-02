@@ -38,7 +38,8 @@ it('waits for this account settings before registering and rechecks on foregroun
   expect(mockSync).toHaveBeenCalledTimes(2);
   await act(async () => { useSettingsStore.getState().updateNotificationSetting('enabled', false); });
   expect(mockRevoke).toHaveBeenCalled();
-});
+// 첫 렌더가 모듈 로딩 비용을 떠안아 전체 병렬 실행 중에는 5초를 넘길 때가 있다.
+}, 20000);
 
 it('rejects foreground notifications for another account or after opt-out', async () => {
   await act(async () => { useAccountRestoreStore.setState({ entries: { settings: { userId: 'owner', epoch: getSessionEpoch(), status: 'ready' } } }); });

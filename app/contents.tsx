@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, RefreshControl, StyleSheet, FlatList, SectionList, BackHandler } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
@@ -74,16 +74,22 @@ export default function ContentsScreen() {
   // 과정 상세는 이 화면 안의 상태다. 뒤로가기(헤더 ← · 안드로이드 하드웨어)는 화면을 떠나 홈으로
   // 가지 말고 과정 목록으로 돌아와야 한다. 포커스일 때만 듣는다 — 카드 상세로 들어간 동안에는
   // 그 화면의 뒤로가기가 우선이다.
+  // 검색 결과가 떠 있는 동안이나 과정이 사라진 뒤(새로고침 · 분야 변경)에는 과정 상세가 보이지 않으므로
+  // 뒤로가기를 가로채지 않는다 — 보이지 않는 상태를 닫느라 첫 번째 뒤로가기가 '먹히는' 일이 없게.
   const closeTrack = useCallback(() => setActiveId(null), []);
+  const trackOpen = !!active && !searchResults;
+  useEffect(() => {
+    if (activeId && !active) setActiveId(null);
+  }, [activeId, active]);
   useFocusEffect(
     useCallback(() => {
-      if (!activeId) return undefined;
+      if (!trackOpen) return undefined;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         setActiveId(null);
         return true;
       });
       return () => sub.remove();
-    }, [activeId]),
+    }, [trackOpen]),
   );
 
   // 한 과정에 카드가 수천 장(예: 영어 4,800여 장)일 수 있다. 전부 한 번에 그리면 메모리가 넘쳐
@@ -123,7 +129,7 @@ export default function ContentsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScreenHeader title="학습 목표" onBack={active && !searchResults ? closeTrack : undefined} />
+      <ScreenHeader title="학습 목표" onBack={trackOpen ? closeTrack : undefined} />
       {searchBar}
 
       {searchResults ? (

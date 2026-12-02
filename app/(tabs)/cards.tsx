@@ -32,6 +32,7 @@ import { fontCute } from '../../src/theme/tokens';
 import { canStudyCard, hasStudiedCard } from '../../src/utils/workday';
 import { useLearningDay } from '../../src/hooks/useLearningDay';
 import { getCategoryIcon } from '../../src/constants/categories';
+import { learningTrackOf } from '../../src/constants/interests';
 import { ROUTES } from '../../src/constants/routes';
 import { endFlow } from '../../src/navigation/flow';
 import { useAllCards } from '../../src/hooks/useCards';
@@ -270,6 +271,8 @@ function CardsContent() {
   const shuffleCards = useSettingsStore((s) => s.shuffleCards);
   const prioritizeWeakSpots = useSettingsStore((s) => s.prioritizeWeakSpots);
   const dontKnowHaptic = useSettingsStore((s) => s.dontKnowHaptic);
+  // 학습 분야(점검 · 영어)를 바꾸면 얼려 둔 덱을 버리고 새 분야의 덱으로 다시 시작한다.
+  const learningTrack = useSettingsStore((s) => learningTrackOf(s.interests));
 
   // '모를 때(빨간 버튼/왼쪽 스와이프)'에만 주는 최소 햅틱 — 설정으로 끌 수 있다.
   const dnkHaptic = useCallback(() => {
@@ -330,7 +333,7 @@ function CardsContent() {
   // (2) 'learning' 으로 바뀐 신규 카드는 복습 구간에 다시 편입되어 같은 문제가 두 번 나온다.
   // 진행 중인 세션의 덱은 데이터 갱신과 무관하게 고정되어야 한다.
   const [sessionDeck, setSessionDeck] = useState<LearningCard[] | null>(null);
-  const sessionKey = `${user?.id ?? 'guest'}:${learningDay.date}:${quota.isRestDay ? 'rest' : 'open'}:${isFocusMode ? `focus:${focusId}` : isDueMode ? 'due' : isCategoryMode ? `category:${category}` : 'today'}`;
+  const sessionKey = `${user?.id ?? 'guest'}:${learningTrack}:${learningDay.date}:${quota.isRestDay ? 'rest' : 'open'}:${isFocusMode ? `focus:${focusId}` : isDueMode ? 'due' : isCategoryMode ? `category:${category}` : 'today'}`;
   const activeSession = useRef(sessionKey);
   activeSession.current = sessionKey;
   const { progress: flipAnim, flipped, backControls, animating: flipAnimating, target: flipTarget, toggle: toggleFlip, reset: resetFlip } = useCardFlip(`${sessionKey}:${index}`);

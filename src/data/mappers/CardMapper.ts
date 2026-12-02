@@ -59,7 +59,7 @@ function imageList(primary: string | undefined, list: unknown): string[] | undef
 
 /** 정본 분류가 외국어(LANGUAGE) › 영어인 카드 — 서버는 앱 집계 코드로 ETC 를 주므로 정본 코드로 가른다. */
 function isEnglishCard(dto: CardDTO): boolean {
-  const code = (dto.taxonomy_category_cd ?? dto.category_cd ?? '').toUpperCase();
+  const code = (dto.taxonomy_category_cd ?? dto.category_cd ?? '').trim().toUpperCase();
   const sub = (dto.sub_category_nm ?? '').trim();
   return code === 'LANGUAGE' && (sub === '' || sub === '영어');
 }
