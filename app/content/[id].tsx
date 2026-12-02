@@ -6,9 +6,9 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { Badge } from '../../src/components/ui/Badge';
 import { ScreenHeader } from '../../src/components/ui/ScreenHeader';
-import { QuestionImage } from '../../src/components/ui/QuestionImage';
+import { CardImageCarousel } from '../../src/components/ui/CardImageCarousel';
 import { CategoryTrail } from '../../src/components/ui/CategoryTrail';
-import { resolveCardImage, hasCardImage } from '../../src/data/cardImages';
+import { hasCardImage } from '../../src/data/cardImages';
 import { CardReportModal } from '../../src/components/cards/CardReportModal';
 import { CardDifficultyPoll } from '../../src/components/cards/CardDifficultyPoll';
 import { CardBackBody } from '../../src/components/cards/CardBackBody';
@@ -75,7 +75,7 @@ export default function ContentDetailScreen() {
 
         {hasCardImage(card.imageUrl) ? (
           <Animated.View entering={FadeInDown.delay(60).duration(360)} style={{ marginBottom: 14 }}>
-            <QuestionImage source={resolveCardImage(card.imageUrl)} height={248} alt={card.title} />
+            <CardImageCarousel values={card.imageUrls ?? [card.imageUrl!]} height={248} alt={card.title} />
           </Animated.View>
         ) : null}
 

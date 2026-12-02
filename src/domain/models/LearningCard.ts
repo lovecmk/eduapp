@@ -10,7 +10,8 @@ export type CardDifficulty = 'easy' | 'medium' | 'hard';
  * - ox: O/X 퀴즈 — 앞면에서 정답 체크
  * - choice: 빈칸 2지선다 및 기존 객관식 퀴즈 — 앞면에서 정답 체크
  */
-export type CardType = 'explanation' | 'ox' | 'choice';
+/** order = 순서맞추기형, match = 짝맞추기형(보기에 정답 순서·짝이 그대로 담겨 온다) */
+export type CardType = 'explanation' | 'ox' | 'choice' | 'order' | 'match';
 
 /**
  * 콘텐츠 원본(시드) 카드 — 학습 진행 상태와 무관한 순수 지식 데이터.
@@ -50,6 +51,8 @@ export interface SeedCard {
   question: string;
   /** 이미지 문제일 경우 도해/사진 URL */
   imageUrl?: string;
+  /** 앞면 사진 전체(최대 5장, 첫 장 = imageUrl). 옛 카드는 없다 */
+  imageUrls?: string[];
 
   // ── 퀴즈형(ox/choice) 전용 ──
   /** 보기 목록 — ox: ['O','X'], choice: ['보기1','보기2',...] */
@@ -72,6 +75,8 @@ export interface SeedCard {
   improvement?: string;
   /** 뒷면 미디어(해설 도해/사진) URL — 뒷면_미디어 컬럼에 파일이 있으면 이미지 문제 */
   answerImageUrl?: string;
+  /** 뒷면 사진 전체(최대 5장, 첫 장 = answerImageUrl) */
+  answerImageUrls?: string[];
   /** 출처·관련근거 */
   source?: string;
   /** 참고사항 */

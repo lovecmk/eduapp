@@ -11,11 +11,15 @@ import { getUxTrack } from '../../src/utils/uxTrack';
 import { Button } from '../../src/components/ui/Button';
 import { CardStudySkeleton } from '../../src/components/skeletons';
 import { ErrorState } from '../../src/components/ui/ErrorState';
-import { QuestionImage } from '../../src/components/ui/QuestionImage';
 import { CategoryTrail } from '../../src/components/ui/CategoryTrail';
 import { CardTimer } from '../../src/components/cards/CardTimer';
 import { CardReactionBar } from '../../src/components/cards/CardReactionBar';
 import { CardBackBody } from '../../src/components/cards/CardBackBody';
+import { ArrangeQuiz } from '../../src/components/cards/ArrangeQuiz';
+import { CardImageCarousel } from '../../src/components/ui/CardImageCarousel';
+
+/** 앞면에서 먼저 풀어야 뒤집고 넘길 수 있는 카드(OX · 객관식 · 순서맞추기 · 짝맞추기) */
+const isQuizType = (type?: string) => type === 'ox' || type === 'choice' || type === 'order' || type === 'match';
 import { CardFrontBody } from '../../src/components/cards/CardFrontBody';
 import { ScrollFadeEdge } from '../../src/components/ui/ScrollFadeEdge';
 import { CuteScrollRail, ScrollMoreHint, ScrollEndStamp } from '../../src/components/ui/CuteScrollRail';
@@ -35,7 +39,7 @@ import { useReview } from '../../src/hooks/useReview';
 import { useDailyQuota, recordNewLearned } from '../../src/hooks/useDailyQuota';
 import { useDailyAssignment } from '../../src/hooks/useDailyAssignment';
 import type { LearningCard } from '../../src/domain/models/LearningCard';
-import { resolveCardImage, hasCardImage } from '../../src/data/cardImages';
+import { hasCardImage } from '../../src/data/cardImages';
 import { useBookmarkStore } from '../../src/store/bookmarkStore';
 import { useLikeStore } from '../../src/store/likeStore';
 import { useReportStore } from '../../src/store/reportStore';
@@ -438,6 +442,13 @@ function CardsContent() {
     notify(correct);
   }, [quizRevealed, card, index]);
 
+  // 순서·짝 맞추기 — '정답 확인'을 누르면 채점 결과만 받는다(뒤집기·넘기기 허용, 햅틱).
+  const handleArrangeResult = useCallback((correct: boolean) => {
+    if (reviewPageIndex.current !== index || quizRevealed || !card) return;
+    setQuizRevealed(true);
+    notify(correct);
+  }, [quizRevealed, card, index]);
+
   /**
    * 채점 직후 — 새로 붙은 피드백이 보이는 자리까지 스크롤한다.
    *
@@ -669,7 +680,7 @@ function CardsContent() {
   // 스와이프 시도 — 퀴즈 미풀이면 막고, 아니면 방향에 맞게 분류.
   const trySwipe = useCallback((dir: 'left' | 'right') => {
     if (!card) return;
-    const isQuizCard = card.type === 'ox' || card.type === 'choice';
+    const isQuizCard = isQuizType(card.type);
     if (isQuizCard && !quizRevealed) {
       Animated.spring(translateX, { toValue: 0, useNativeDriver: true, friction: 6 }).start();
       shakeMustSolve();
@@ -685,7 +696,7 @@ function CardsContent() {
     // 방금 본문을 움직였다면 이 탭은 스크롤의 꼬리다 — 뒤집지 않는다.
     if (Date.now() - bodyScrolledAtRef.current < BODY_SCROLL_TAP_GUARD_MS) return;
     if (!flipTarget.current) {
-      const isQuizCard = card && (card.type === 'ox' || card.type === 'choice');
+      const isQuizCard = card && isQuizType(card.type);
       if (isQuizCard && !quizRevealed) { shakeMustSolve(); return; }
     }
     doFlip();
@@ -985,7 +996,8 @@ function CardsContent() {
     );
   }
 
-  const isQuiz = card.type === 'ox' || card.type === 'choice';
+  const isQuiz = isQuizType(card.type);
+  const isArrange = card.type === 'order' || card.type === 'match';
 
   // 카드 톤 — 앞/뒷면 모두 같은 표면색(surface)을 쓴다.
   // 테두리 색을 없애고 그림자(floating)로 카드 면을 배경에서 띄운다.
@@ -1174,17 +1186,21 @@ function CardsContent() {
                       칸까지 사라지면 학습자는 '사진 없는 문제'로 읽고 넘긴다. */}
                   {hasCardImage(card.imageUrl) && (
                     <View style={{ width: '100%', marginBottom: 14 }}>
-                      <QuestionImage source={resolveCardImage(card.imageUrl)} height={172} alt={card.title} />
+                      <CardImageCarousel values={card.imageUrls ?? [card.imageUrl!]} height={172} alt={card.title} />
                     </View>
                   )}
                   <CardFrontBody card={card} showChoices={false} />
                   <View style={{ marginTop: 18 }}>
-                    <CardQuiz
-                      card={card}
-                      pick={quizPick}
-                      revealed={quizRevealed}
-                      onPick={handleQuizPick}
-                    />
+                    {isArrange ? (
+                      <ArrangeQuiz key={card.id} card={card} revealed={quizRevealed} onResult={handleArrangeResult} />
+                    ) : (
+                      <CardQuiz
+                        card={card}
+                        pick={quizPick}
+                        revealed={quizRevealed}
+                        onPick={handleQuizPick}
+                      />
+                    )}
                   </View>
                  </Pressable>
                 </ScrollView>
@@ -1208,7 +1224,7 @@ function CardsContent() {
                  <Pressable tabIndex={-1} onPress={onCardPress} disabled={exiting} style={{ flexGrow: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 16 }}>
                   {hasCardImage(card.imageUrl) ? (
                     <View style={{ width: '100%', marginBottom: 18 }}>
-                      <QuestionImage source={resolveCardImage(card.imageUrl)} height={200} alt={card.title} />
+                      <CardImageCarousel values={card.imageUrls ?? [card.imageUrl!]} height={200} alt={card.title} />
                     </View>
                   ) : (
                     <Ionicons name={getCategoryIcon(card.category)} size={40 * fs} color={c.primary} style={{ marginBottom: 12, opacity: 0.6 }} />

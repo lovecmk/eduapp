@@ -3,9 +3,9 @@ import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontBody, fontDisplay } from '../../theme/tokens';
-import { QuestionImage } from '../ui/QuestionImage';
+import { CardImageCarousel } from '../ui/CardImageCarousel';
 import { CARD_TEXT_SIZE, CARD_TEXT_LINE_HEIGHT } from './cardPresentation';
-import { resolveCardImage, hasCardImage } from '../../data/cardImages';
+import { hasCardImage } from '../../data/cardImages';
 import type { LearningCard } from '../../domain/models/LearningCard';
 
 /** 프로세스 체인 문자열을 단계로 분리("→" 또는 원문자 기준). */
@@ -54,7 +54,7 @@ export function CardBackBody({ card }: { card: LearningCard }) {
     <View style={{ gap: 16 }}>
       {/* 뒷면 미디어(해설 도해/사진) */}
       {hasCardImage(card.answerImageUrl) && (
-        <QuestionImage source={resolveCardImage(card.answerImageUrl)} height={170} alt={`${card.title} 해설 사진`} />
+        <CardImageCarousel values={card.answerImageUrls ?? [card.answerImageUrl!]} height={170} alt={`${card.title} 해설 사진`} />
       )}
 
       {/* 해설(핵심 결론) */}

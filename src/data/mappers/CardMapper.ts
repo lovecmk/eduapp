@@ -1,4 +1,5 @@
 import { choiceQuestionError, isSingleChoiceFormat } from '../../constants/choiceQuestion';
+import { arrangeChoicesValid } from '../../constants/arrangeQuestion';
 import type { CardDTO } from '../dto/CardDTO';
 import type { LearningCard, CardCategory, CardStatus } from '../../domain/models/LearningCard';
 import { parseDate } from './_date';
@@ -35,11 +36,26 @@ const DIFFICULTY_MAP: Record<string, 'easy' | 'medium' | 'hard'> = {
   HARD: 'hard',
 };
 
-const CARD_TYPE_MAP: Record<string, 'explanation' | 'ox' | 'choice'> = {
+const CARD_TYPE_MAP: Record<string, 'explanation' | 'ox' | 'choice' | 'order' | 'match'> = {
   EXPLANATION: 'explanation',
   OX: 'ox',
   CHOICE: 'choice',
+  ORDER: 'order',
+  MATCH: 'match',
 };
+
+/** 한 면의 사진 목록 — 첫 장은 늘 한 장 칸(서버 primaryFirst). 한 장 칸이 비면 사진 없음 */
+const MAX_CARD_IMAGES = 5;
+function imageList(primary: string | undefined, list: unknown): string[] | undefined {
+  if (!primary) return undefined;
+  const rest: string[] = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const v = typeof raw === 'string' ? optional(raw) : undefined;
+    if (v && !rest.includes(v)) rest.push(v);
+  }
+  const ordered = rest.length && rest[0] !== primary ? [primary, ...rest.filter((v) => v !== primary)] : rest.length ? rest : [primary];
+  return ordered.slice(0, MAX_CARD_IMAGES);
+}
 
 function codeValue<T extends string>(map: Record<string, T>, code: unknown, fallback: T): T {
   return typeof code === 'string' && Object.prototype.hasOwnProperty.call(map, code) ? map[code] : fallback;
@@ -85,6 +101,9 @@ function optional(value: string | null | undefined): string | undefined {
  * 구조화 로그로 남겨 운영이 찾을 수 있게 한다.
  */
 function quizIsAnswerable(dto: CardDTO): boolean {
+  // 순서·짝 형식은 정답 번호가 없다 — 보기 자체가 정답 순서·짝이다.
+  if (dto.card_type_cd === 'ORDER') return arrangeChoicesValid('order', dto.choices);
+  if (dto.card_type_cd === 'MATCH') return arrangeChoicesValid('match', dto.choices);
   const choices = dto.choices ?? [];
   const answer = dto.answer_index;
   const valid = (
@@ -131,6 +150,9 @@ export class CardMapper {
     const displayChoices = choiceFormat && Array.isArray(dto.choices) && dto.choices.length >= 2 &&
       dto.choices.every(value => typeof value === 'string' && !!value.trim()) ? dto.choices : undefined;
     const answerable = declaredType === 'explanation' || quizIsAnswerable(dto);
+    const arrange = declaredType === 'order' || declaredType === 'match';
+    const imageUrl = optional(dto.image_url);
+    const answerImageUrl = optional(dto.answer_image_url);
     if (!answerable) {
       logger.warn('card_quiz_unanswerable', {
         cardId: dto.id,
@@ -156,7 +178,8 @@ export class CardMapper {
       studySeconds: typeof dto.study_seconds === 'number' && Number.isFinite(dto.study_seconds) && dto.study_seconds > 0 ? dto.study_seconds : 40,
       situation: text(dto.situation_txt),
       question: text(dto.question_txt),
-      imageUrl: optional(dto.image_url),
+      imageUrl,
+      imageUrls: imageList(imageUrl, dto.image_urls),
       principle: optional(dto.principle_txt) ?? '',
       // 선택 본문도 같은 규칙으로 읽는다 — 'null' 이 그대로 통과하면 해설에
       // "null" 이라고 적힌 단계가 그려진다(사진에서 이미 겪은 것과 같은 원인).
@@ -165,13 +188,15 @@ export class CardMapper {
       conclusion: optional(dto.conclusion_txt) ?? (declaredType === 'ox' ? '' : optional(dto.answer_txt)) ?? '',
       answer: optional(dto.answer_txt),
       improvement: optional(dto.improvement_txt),
-      answerImageUrl: optional(dto.answer_image_url),
+      answerImageUrl,
+      answerImageUrls: imageList(answerImageUrl, dto.answer_image_urls),
       source: optional(dto.source_txt),
       note: optional(dto.note_txt),
       // 풀 수 없는 퀴즈는 설명형으로 낮춘다(위 quizIsAnswerable 주석 참고).
       type: answerable ? declaredType : 'explanation',
-      choices: answerable && declaredType !== 'explanation' ? dto.choices : displayChoices,
-      answerIndex: answerable && declaredType !== 'explanation' ? dto.answer_index : undefined,
+      // 풀 수 없는 순서·짝 카드는 보기를 감춘다 — 보기가 곧 정답이라 그대로 보이면 답이 드러난다.
+      choices: answerable && declaredType !== 'explanation' ? dto.choices : arrange ? undefined : displayChoices,
+      answerIndex: answerable && declaredType !== 'explanation' && !arrange ? dto.answer_index : undefined,
       // 문제 사진이든 해설 사진이든 하나라도 있으면 '사진 있는 카드'다
       // (시드 생성기가 세는 방식과 같다 — 두 곳이 갈리면 목록과 상세가 어긋난다).
       hasImage: !blank(dto.image_url) || !blank(dto.answer_image_url),

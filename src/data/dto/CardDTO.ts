@@ -27,6 +27,8 @@ export interface CardDTO {
   question_txt: string;
   /** 이미지 문제 URL */
   image_url?: string;
+  /** 앞면 사진 전체(최대 5장, 첫 장 = image_url). 옛 서버는 보내지 않는다 */
+  image_urls?: string[];
   /** 뒷면 — 핵심 원리 */
   principle_txt?: string;
   /** 뒷면 — 화재/폭발 프로세스 */
@@ -41,6 +43,8 @@ export interface CardDTO {
   improvement_txt?: string;
   /** 뒷면 미디어(해설 도해/사진) URL */
   answer_image_url?: string;
+  /** 뒷면 사진 전체(최대 5장, 첫 장 = answer_image_url) */
+  answer_image_urls?: string[];
   /** 출처·관련근거 */
   source_txt?: string;
   /** 참고사항 */
@@ -48,8 +52,8 @@ export interface CardDTO {
   status_cd: 'NEW' | 'LEARNING' | 'MASTERED';
   difficulty_cd?: 'EASY' | 'MEDIUM' | 'HARD';
   due_at: string | null;
-  /** 카드 형식 — EXPLANATION(기본) / OX / CHOICE */
-  card_type_cd?: 'EXPLANATION' | 'OX' | 'CHOICE';
+  /** 카드 형식 — EXPLANATION(기본) / OX / CHOICE / ORDER(순서맞추기) / MATCH(짝맞추기) */
+  card_type_cd?: 'EXPLANATION' | 'OX' | 'CHOICE' | 'ORDER' | 'MATCH';
   /** 퀴즈 보기 목록 */
   choices?: string[];
   /** 정답 보기 인덱스 */
