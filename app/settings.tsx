@@ -24,7 +24,7 @@ import { useSettingsSearch, SettingsSearchBar, SettingsSearchResults } from '../
 import { SettingsFocusProvider, FocusAnchor, MeasureOffset, useSettingsFocus } from '../src/components/settings/SettingsFocus';
 import { CenterModal } from '../src/components/ui/CenterModal';
 import { fontMono, fontCute, fontDisplay } from '../src/theme/tokens';
-import { INTEREST_FIELDS, INTEREST_COLOR, INTEREST_ICON } from '../src/constants/interests';
+import { INTEREST_FIELDS, INTEREST_COLOR, INTEREST_ICON, INTEREST_DESCRIPTION, learningTrackOf } from '../src/constants/interests';
 import { env } from '../src/data/network/env';
 import { clearQueue } from '../src/data/network/offlineQueue';
 import { ROUTES } from '../src/constants/routes';
@@ -351,17 +351,18 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 onPress={go('quiz-examples', ROUTES.quizExamples)}
               />
               {/* 목표 학습량(신규 3장 · 복습 포함 최대 7장)은 고정 정책이라 조절 UI를 두지 않는다. */}
-              <SettingsBlock anchorId="interests" label="관심 분야" hint="계정에 저장돼 어느 기기에서나 유지돼요">
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <SettingsBlock anchorId="interests" label="관심 분야" hint="하나를 고르면 그 분야의 문제만 나와요 · 계정에 저장돼요">
+                <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {INTEREST_FIELDS.map((field) => {
-                    const active = interests.includes(field);
+                    const active = learningTrackOf(interests) === field;
                     const color = INTEREST_COLOR[field];
                     return (
                       <Pressable
                         key={field}
                         onPress={() => { hapticSelection(); toggleInterest(field); }}
-                        accessibilityRole="checkbox"
+                        accessibilityRole="radio"
                         accessibilityState={{ checked: active }}
+                        accessibilityHint={INTEREST_DESCRIPTION[field]}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, backgroundColor: active ? color + '1A' : c.surfaceAlt, borderColor: active ? color : c.border }}
                       >
                         <Ionicons name={INTEREST_ICON[field]} size={14} color={active ? color : c.textSecondary} />

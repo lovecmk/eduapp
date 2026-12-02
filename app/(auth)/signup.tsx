@@ -245,7 +245,7 @@ export default function SignupScreen() {
           <TextField label="비밀번호 확인" value={pw2} onChangeText={(t) => { setPw2(t); clearField('pw2'); }} secureTextEntry placeholder="비밀번호를 다시 입력하세요"
             status={errors.pw2 ? 'error' : 'default'} helperText={errors.pw2 ?? authError ?? formHint ?? undefined} />
 
-          <LearnerProfileFields job={job} experience={experience} interests={interests} onJob={setJob} onExperience={setExperience} onInterest={value => setInterests(values => values.includes(value) ? values.filter(v => v !== value) : [...values, value])} />
+          <LearnerProfileFields job={job} experience={experience} interests={interests} onJob={setJob} onExperience={setExperience} onInterest={value => setInterests([value])} />
           <View style={{ marginTop: 8 }}>
             <Button label="가입 완료" variant="filled" loading={loading} onPress={onSubmit} />
           </View>

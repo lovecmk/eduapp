@@ -13,6 +13,9 @@ import { logger } from '../utils/logger';
 import { getSessionEpoch } from '../data/network/sessionEpoch';
 import { waitForHydration } from '../data/storage/hydration';
 import { restoring, restored, useAccountRestoreStore } from '../store/accountRestoreStore';
+import { queryClient } from '../data/network/queryClient';
+import { learningTrackOf } from '../constants/interests';
+import { DAILY_ASSIGNMENT_KEY } from './useDailyAssignment';
 
 /**
  * 계정 설정을 서버와 맞춘다.
@@ -90,9 +93,15 @@ export function useSettingsSync(): void {
       const at = store.accountUpdatedAt || Date.now();
       inFlight = true;
       try {
+        const previousTrack = synced ? learningTrackOf((JSON.parse(synced) as AccountSettings).interests) : null;
         await settingsRepository.push(settings, new Date(at));
         if (cancelled || epoch !== getSessionEpoch()) return;
         synced = print;
+        // 학습 분야(점검 · 영어)를 바꿨다 — 서버가 새 분야로 거르므로 카드 목록과 오늘의 학습을 다시 받는다.
+        if (previousTrack !== null && previousTrack !== learningTrackOf(settings.interests)) {
+          void queryClient.invalidateQueries({ queryKey: ['cards'] });
+          void queryClient.invalidateQueries({ queryKey: [DAILY_ASSIGNMENT_KEY] });
+        }
         // 주인·시각을 확정한다(값은 그대로). 인수(첫 로그인) 경로가 여기서 끝난다.
         if (fingerprint(currentSettings()) === print) {
           withoutMarking(() =>

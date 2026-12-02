@@ -57,6 +57,13 @@ function imageList(primary: string | undefined, list: unknown): string[] | undef
   return ordered.slice(0, MAX_CARD_IMAGES);
 }
 
+/** 정본 분류가 외국어(LANGUAGE) › 영어인 카드 — 서버는 앱 집계 코드로 ETC 를 주므로 정본 코드로 가른다. */
+function isEnglishCard(dto: CardDTO): boolean {
+  const code = (dto.taxonomy_category_cd ?? dto.category_cd ?? '').toUpperCase();
+  const sub = (dto.sub_category_nm ?? '').trim();
+  return code === 'LANGUAGE' && (sub === '' || sub === '영어');
+}
+
 function codeValue<T extends string>(map: Record<string, T>, code: unknown, fallback: T): T {
   return typeof code === 'string' && Object.prototype.hasOwnProperty.call(map, code) ? map[code] : fallback;
 }
@@ -167,7 +174,7 @@ export class CardMapper {
       groupCode: optional(dto.group_cd),
       taxonomyCategoryCode: optional(dto.taxonomy_category_cd),
       taxonomyCategory: optional(dto.taxonomy_category_nm),
-      category: codeValue(CATEGORY_MAP, dto.category_cd, '현장 점검'),
+      category: isEnglishCard(dto) ? '영어' : codeValue(CATEGORY_MAP, dto.category_cd, '현장 점검'),
       subCategory: text(dto.sub_category_nm),
       topic: text(dto.topic_nm),
       keywords: Array.isArray(dto.keywords) ? dto.keywords.filter((v) => typeof v === 'string') : [],

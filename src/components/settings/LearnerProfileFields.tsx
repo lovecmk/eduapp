@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TextInput, Pressable } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
-import { INTEREST_FIELDS, type InterestField } from '../../constants/interests';
+import { INTEREST_DESCRIPTION, INTEREST_FIELDS, learningTrackOf, type InterestField } from '../../constants/interests';
 import { EXPERIENCE_OPTIONS } from '../../constants/experience';
 
 export function LearnerProfileFields({ job, experience, interests, onJob, onExperience, onInterest, companyJob }: {
@@ -20,6 +20,10 @@ export function LearnerProfileFields({ job, experience, interests, onJob, onExpe
     </View>
     {!!experience && !EXPERIENCE_OPTIONS.some(option => option.value === experience) && <Text style={{ color: c.textSecondary, marginTop: 8 }}>기존 선택: {experience}</Text>}
     <Text style={{ color: c.textPrimary, marginTop: 12 }}>관심분야</Text>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{INTEREST_FIELDS.map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: interests.includes(value) }} onPress={() => onInterest(value)} style={{ padding: 9, borderRadius: 10, backgroundColor: interests.includes(value) ? c.primary + '22' : c.surfaceAlt }}><Text style={{ color: interests.includes(value) ? c.primary : c.textPrimary }}>{value}</Text></Pressable>)}</View>
+    <Text style={{ color: c.textSecondary, marginTop: 4 }}>하나를 고르면 그 분야의 문제만 나옵니다.</Text>
+    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>{INTEREST_FIELDS.map(value => {
+      const selected = learningTrackOf(interests) === value;
+      return <Pressable key={value} accessibilityRole="radio" accessibilityState={{ selected, checked: selected }} accessibilityHint={INTEREST_DESCRIPTION[value]} onPress={() => onInterest(value)} style={{ flex: 1, padding: 10, borderRadius: 10, borderWidth: 1.5, borderColor: selected ? c.primary : c.border, backgroundColor: selected ? c.primary + '22' : c.surfaceAlt }}><Text style={{ color: selected ? c.primary : c.textPrimary, fontWeight: '700' }}>{value}</Text><Text style={{ color: c.textSecondary, fontSize: 12 * fontScale, marginTop: 2 }}>{INTEREST_DESCRIPTION[value]}</Text></Pressable>;
+    })}</View>
   </View>;
 }

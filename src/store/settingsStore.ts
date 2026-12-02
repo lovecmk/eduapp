@@ -45,7 +45,8 @@ interface SettingsState {
   /** 앱 전체 진동(햅틱) — 끄면 버튼·카드·정답 등 모든 촉각 피드백이 멈춘다(기기 설정). */
   hapticsEnabled: boolean;
   /** 관심 분야(설비·시설) — 개인화용 */
-  interests: InterestField[];
+  /** 관심 분야(학습 분야 점검 · 영어). 예전 설비 칩 값도 지우지 않는다 — learningTrackOf 가 읽는다 */
+  interests: string[];
   job: string;
   experience: string;
   setLearnerProfile: (job: string, experience: string) => void;
@@ -189,8 +190,9 @@ export const useSettingsStore = create<SettingsState>()(
       togglePrioritizeWeakSpots: () => set((s) => ({ prioritizeWeakSpots: !s.prioritizeWeakSpots })),
       toggleDontKnowHaptic: () => set((s) => ({ dontKnowHaptic: !s.dontKnowHaptic })),
       toggleHapticsEnabled: () => set((s) => ({ hapticsEnabled: !s.hapticsEnabled })),
-      toggleInterest: (field) => set((s) => ({
-        interests: s.interests.includes(field) ? s.interests.filter((x) => x !== field) : [...s.interests, field],
+      // 학습 분야는 하나만 고른다 — 누른 분야로 바꾼다(다시 눌러도 해제되지 않는다).
+      toggleInterest: (field) => set(() => ({
+        interests: [field],
       })),
       setProfileImage: (uri) => set({ profileImage: uri }),
       setBio: (bio) => set({ bio }),

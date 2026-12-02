@@ -43,7 +43,8 @@ export interface AccountSettings {
   dailyTarget: number;
   shuffleCards: boolean;
   prioritizeWeakSpots: boolean;
-  interests: InterestField[];
+  /** 관심 분야(학습 분야 점검 · 영어). 예전 설비 칩 값도 지우지 않는다 — learningTrackOf 가 읽는다 */
+  interests: string[];
   job?: string;
   experience?: string;
   bio: string;
