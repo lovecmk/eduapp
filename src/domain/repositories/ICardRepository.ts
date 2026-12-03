@@ -10,7 +10,11 @@ import type { CardDraft } from '../models/CardDraft';
  * 화면에서 또 골랐다.
  */
 export interface ICardRepository {
-  getAllCards(): Promise<LearningCard[]>;
+  /**
+   * 학습 분야(점검 · 영어)의 카드. scope 'all' 은 분야와 상관없는 전체 카드다 — 학습 목표(과정)
+   * 화면만 쓴다(구서버는 scope 를 모르고 분야 카드를 준다).
+   */
+  getAllCards(scope?: 'all'): Promise<LearningCard[]>;
   markCard(id: string, status: CardStatus): Promise<LearningCard>;
   /** 문제(카드) 등록 — 초안 배열을 저장(서버 전환 시 POST /inner/api/v1/cards). 등록된 카드를 반환. */
   createCards(drafts: CardDraft[]): Promise<LearningCard[]>;

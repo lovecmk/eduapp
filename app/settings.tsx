@@ -351,7 +351,7 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 onPress={go('quiz-examples', ROUTES.quizExamples)}
               />
               {/* 목표 학습량(신규 3장 · 복습 포함 최대 7장)은 고정 정책이라 조절 UI를 두지 않는다. */}
-              <SettingsBlock anchorId="interests" label="관심 분야" hint="하나를 고르면 그 분야의 문제만 나와요 · 계정에 저장돼요">
+              <SettingsBlock anchorId="interests" label="관심 분야" hint="하나를 고르면 그 분야의 문제만 나와요 · 오늘 푼 문제는 바꿔도 하루 목표에 이어져요">
                 <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {INTEREST_FIELDS.map((field) => {
                     const active = learningTrackOf(interests) === field;

@@ -16,8 +16,10 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
+// 학습 목표는 학습 분야(점검 · 영어)와 상관없는 전체 카드로 과정을 만든다 — 분야 카드(useAllCards)는 쓰지 않는다.
 jest.mock('../../hooks/useCards', () => ({
-  useAllCards: () => ({ data: mockCards, isLoading: false, error: null, refetch: jest.fn() }),
+  useAllCards: () => { throw new Error('contents must list every track'); },
+  useAllTrackCards: () => ({ data: mockCards, isLoading: false, error: null, refetch: jest.fn() }),
 }));
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
 function card(id: string, code: string, category: string): LearningCard {

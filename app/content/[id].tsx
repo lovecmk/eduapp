@@ -17,7 +17,7 @@ import { CardTips } from '../../src/components/community/CardTips';
 import { fontCute } from '../../src/theme/tokens';
 import { getCategoryIcon } from '../../src/constants/categories';
 import { getDifficultyMeta } from '../../src/constants/difficulty';
-import { useAllCards } from '../../src/hooks/useCards';
+import { useCardById } from '../../src/hooks/useCards';
 import { CardReactionBar } from '../../src/components/cards/CardReactionBar';
 import { ErrorState } from '../../src/components/ui/ErrorState';
 import { errorMessage } from '../../src/data/network/errors';
@@ -28,8 +28,7 @@ export default function ContentDetailScreen() {
   const { theme } = useTheme();
   const c = theme.colors;
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: allCards = [], isLoading, error, refetch } = useAllCards();
-  const card = allCards.find((c) => c.id === id);
+  const { card, isLoading, error, refetch } = useCardById(id);
   const [reportOpen, setReportOpen] = useState(false);
   useEffect(() => { setReportOpen(false); }, [id]);
 

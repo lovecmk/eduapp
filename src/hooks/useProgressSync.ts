@@ -10,6 +10,7 @@ import { normalizeGrade, type SrsCardState } from '../domain/srs';
 import { queryClient } from '../data/network/queryClient';
 import type { LearningCard } from '../domain/models/LearningCard';
 import { getSessionEpoch } from '../data/network/sessionEpoch';
+import { ALL_TRACK_CARDS_KEY } from './useCards';
 import { apiClient } from '../data/network/ApiClient';
 import { waitForHydration } from '../data/storage/hydration';
 import { restoring, restored, useAccountRestoreStore } from '../store/accountRestoreStore';
@@ -139,7 +140,7 @@ export function useProgressSync(): void {
         if (sent.current.get(cardId) === stamp) continue;
         sent.current.set(cardId, stamp);
         const status = st.box >= 4 && st.lastGrade !== 'again' && st.lastGrade !== 'hard' ? 'mastered' : 'learning';
-        queryClient.setQueryData<LearningCard[]>(['cards'], old => old?.map(card => card.id === cardId ? { ...card, status, dueAt: new Date(st.dueAt) } : card));
+        for (const key of [['cards'], ALL_TRACK_CARDS_KEY]) queryClient.setQueryData<LearningCard[]>(key, old => old?.map(card => card.id === cardId ? { ...card, status, dueAt: new Date(st.dueAt) } : card));
         void progressRepository
           // `??` 로는 부족하다 — 서버는 모르는 등급을 **빈 문자열**로 저장하므로
           // `''` 가 들어올 수 있고, `'' ?? 'good'` 은 `''` 이라 빈 등급을 그대로

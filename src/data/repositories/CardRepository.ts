@@ -13,8 +13,8 @@ const STATUS_TO_CD: Record<CardStatus, string> = {
 };
 
 export class CardRepository implements ICardRepository {
-  async getAllCards(): Promise<LearningCard[]> {
-    const dtos = await apiClient.get<CardDTO[]>('/inner/api/v1/cards');
+  async getAllCards(scope?: 'all'): Promise<LearningCard[]> {
+    const dtos = await apiClient.get<CardDTO[]>(scope === 'all' ? '/inner/api/v1/cards?scope=all' : '/inner/api/v1/cards');
     return CardMapper.toDomainList(dtos);
   }
 
