@@ -17,7 +17,7 @@ export interface CardDTO {
   industry_nm?: string;
   /** 카드명(제목) */
   title_txt?: string;
-  /** 공식 카드 형식명(기초용어형/상황형/OX형). card_type_cd보다 세밀하다. */
+  /** 공식 카드 형식명(상황형/OX형/빈칸형/현장판단형/선택비교형, 옛 카드의 기초용어형). card_type_cd보다 세밀하다. */
   format_nm?: string;
   /** 권장 학습 시간(초) */
   study_seconds?: number;

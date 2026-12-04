@@ -10,7 +10,7 @@ import { Badge } from '../src/components/ui/Badge';
 import { ALL_CATEGORIES } from '../src/constants/categories';
 import { draftType, validateCardDraft, type CardDraft } from '../src/domain/models/CardDraft';
 import { useAuthorCardFormats } from '../src/hooks/useAuthorCardFormats';
-import { choiceCount } from '../src/constants/choiceQuestion';
+import { choiceCount, formatLabel } from '../src/constants/choiceQuestion';
 import type { CardCategory, CardType, CardDifficulty } from '../src/domain/models/LearningCard';
 import { useCreateCards } from '../src/hooks/useCards';
 import { errorMessage } from '../src/data/network/errors';
@@ -160,7 +160,7 @@ function FormAuthor({ createCards, onDone }: { createCards: ReturnType<typeof us
         {formats.map((option, i) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: format === option }}
           onPress={() => { setTypeIdx(i); setAnswerIndex(0); setChoicesText(''); }}
           style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12, backgroundColor: format === option ? c.primary : c.surfaceAlt }}>
-          <Text style={{ color: format === option ? c.textOnPrimary : c.textPrimary, fontSize: 13 * fs, fontFamily: fontBody }}>{option}</Text>
+          <Text style={{ color: format === option ? c.textOnPrimary : c.textPrimary, fontSize: 13 * fs, fontFamily: fontBody }}>{formatLabel(option)}</Text>
         </Pressable>)}
       </View>
 
@@ -310,7 +310,7 @@ function PreviewCard({ draft, choices, type }: { draft: Partial<CardDraft>; choi
         {type !== 'explanation' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: c.warning + '18', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
             <Ionicons name="help-circle" size={12} color={c.warning} />
-            <Text style={{ color: c.warning, fontSize: 10.5, fontFamily: fontCute }}>{draft.format}</Text>
+            <Text style={{ color: c.warning, fontSize: 10.5, fontFamily: fontCute }}>{formatLabel(draft.format ?? '')}</Text>
           </View>
         )}
       </View>

@@ -29,7 +29,6 @@ it('delivers v2 format, independent raw answer, improvement and note without leg
 
 describe('card-library v2 저작 계약', () => {
   it.each([
-    ['기초용어형', 'explanation', undefined, undefined, '질문'],
     ['상황형', 'explanation', undefined, undefined, '질문'],
     ['OX형', 'ox', ['O', 'X'], 1, '질문'],
     ['빈칸형', 'choice', ['산소', '질소'], 0, '[빈칸]이 필요합니다'],
@@ -47,7 +46,7 @@ describe('card-library v2 저작 계약', () => {
     { format: 'OX형', type: 'explanation' },
     { format: '빈칸형', type: 'choice', choices: ['가', '가'], answerIndex: 0 },
     { format: '선택비교형', type: 'choice', choices: ['가', '나'], answerIndex: 1, answer: '가' },
-    { format: '현장판단형', type: 'choice', situation: '', choices: ['가', '나', '다'], answerIndex: 0 },
+    { format: '기초용어형', type: 'explanation' },
     { principle: '', conclusion: '요약만 있음' },
   ])('서버가 거절할 저작 입력을 미리 차단한다: %p', fields => {
     expect(validateCardDraft({ ...valid, ...fields }).length).toBeGreaterThan(0);

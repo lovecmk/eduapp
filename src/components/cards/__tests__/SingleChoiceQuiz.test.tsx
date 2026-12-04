@@ -22,9 +22,16 @@ it.each(['현장판단형', '선택비교형'])('%s preserves server choices, gr
 
 it.each([
   { choices: ['보류', '정답'] }, { choices: ['정답', '정답', '다른 조치'] }, { choices: [' ', '정답', '다른 조치'] },
-  { answer_index: 0 }, { answer_txt: '보기 밖' }, { situation_txt: '' }, { question_txt: '' },
+  { answer_index: 0 }, { answer_txt: '보기 밖' }, { question_txt: '' },
 ])('malformed new quizzes never create incorrect grades: %p', invalid => {
   const card = CardMapper.toDomain({ id: 'test', category_cd: 'ELEC', format_nm: '현장판단형', card_type_cd: 'CHOICE', situation_txt: '현장을 확인합니다.', question_txt: '적절한 답은?', choices: ['보류', '정답', '다른 조치'], answer_index: 1, answer_txt: '정답', status_cd: 'NEW', due_at: null, ...invalid } as CardDTO);
   expect(card.type).toBe('explanation');
   expect(card.answerIndex).toBeUndefined();
+});
+
+it.each(['현장판단형', '선택비교형'])('%s without a situation stays a gradable quiz (situation is optional)', format => {
+  const choices = format === '현장판단형' ? ['보류', '정답', '다른 조치'] : ['보류', '정답'];
+  const card = CardMapper.toDomain({ id: 'test', category_cd: 'ELEC', format_nm: format, card_type_cd: 'CHOICE', situation_txt: '', question_txt: '적절한 답은?', choices, answer_index: 1, answer_txt: '정답', status_cd: 'NEW', due_at: null } as CardDTO);
+  expect(card.type).toBe('choice');
+  expect(card.answerIndex).toBe(1);
 });

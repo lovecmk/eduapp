@@ -6,7 +6,7 @@ import { BASE_CARD_FORMATS, SINGLE_CHOICE_FORMATS, choiceQuestionError, isSingle
 
 export const AUTHOR_CARD_FORMATS = [...BASE_CARD_FORMATS, ...SINGLE_CHOICE_FORMATS];
 export function draftFormat(d: Partial<CardDraft>): string {
-  return d.format?.trim() || (d.type === 'ox' ? 'OX형' : d.type === 'choice' ? '' : d.situation?.trim() ? '상황형' : '기초용어형');
+  return d.format?.trim() || (d.type === 'ox' ? 'OX형' : d.type === 'choice' ? '' : '상황형');
 }
 export function draftType(d: Partial<CardDraft>): CardType {
   const format = draftFormat(d);
@@ -93,7 +93,7 @@ export function validateCardDraft(input: unknown): DraftError[] {
   if (errs.some(e => textFields.includes(e.field as keyof CardDraft))) return errs;
   const format = draftFormat(d);
   const type = draftType(d);
-  if (!AUTHOR_CARD_FORMATS.includes(format as typeof AUTHOR_CARD_FORMATS[number])) errs.push({ field: 'format', message: '형식은 기초용어형·상황형·OX형·빈칸형·현장판단형·선택비교형 중 선택해 주세요' });
+  if (!AUTHOR_CARD_FORMATS.includes(format as typeof AUTHOR_CARD_FORMATS[number])) errs.push({ field: 'format', message: '형식은 상황형·OX형·빈칸형·3지선다·2지선다 중 선택해 주세요' });
   const expectedType = format === 'OX형' ? 'ox' : format === '빈칸형' || isSingleChoiceFormat(format) ? 'choice' : 'explanation';
   if (d.type && d.type !== expectedType) errs.push({ field: 'type', message: '형식 이름과 형식 코드가 일치해야 합니다' });
   req(d.principle, 'principle', '상세설명');
