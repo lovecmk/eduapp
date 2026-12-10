@@ -155,7 +155,7 @@ function FormAuthor({ createCards, onDone }: { createCards: ReturnType<typeof us
       </View>
       <TextField label="카드명" value={title} onChangeText={setTitle} placeholder="예: 누전차단기의 목적" status={errFor('title') ? 'error' : 'default'} helperText={errFor('title') || undefined} />
 
-      <Text style={{ color: c.textPrimary, fontSize: 13 * fs, fontFamily: fontDisplay, marginTop: 6, marginBottom: 8 }}>형식</Text>
+      <Text style={{ color: c.textPrimary, fontSize: 13 * fs, fontFamily: fontDisplay, marginTop: 6, marginBottom: 8 }}>문제유형</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {formats.map((option, i) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: format === option }}
           onPress={() => { setTypeIdx(i); setAnswerIndex(0); setChoicesText(''); }}

@@ -3,7 +3,8 @@ export const SINGLE_CHOICE_FORMATS = ['현장판단형', '선택비교형'] as c
 /** 새로 만들 수 있는 기본 형식. 기초용어형은 더 이상 만들지 않는다(2026-12, 서버도 거절한다). */
 export const BASE_CARD_FORMATS = ['상황형', 'OX형', '빈칸형'] as const;
 /** 화면에 보이는 이름 — 저장값(format_nm)은 그대로 두고 보기 수가 드러나게 부른다 */
-export const FORMAT_LABELS: Readonly<Record<string, string>> = { 현장판단형: '3지선다', 선택비교형: '2지선다' };
+// 빈칸형 = 보기 중 하나를 골라 [빈칸]을 채운다(타이핑 없음) — Studio 와 같은 문제유형 이름(2026-12)
+export const FORMAT_LABELS: Readonly<Record<string, string>> = { 현장판단형: '3지선다', 선택비교형: '2지선다', 빈칸형: '빈칸 채우기' };
 export function formatLabel(format: string): string {
   return FORMAT_LABELS[format] ?? format;
 }

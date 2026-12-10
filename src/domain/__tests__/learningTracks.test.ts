@@ -21,8 +21,8 @@ it('현장 점검 집계에 묶인 서로 다른 정본 분류를 누락 없이 
   expect(tracks.map(t => t.track.title).sort()).toEqual(['가스', '경보설비', '수계소화설비', '피난시설'].sort());
   expect(tracks.flatMap(t => t.cards.map(c => c.id)).sort()).toEqual(cards.map(c => c.id).sort());
   expect(tracks.reduce((n, t) => n + t.total, 0)).toBe(4);
-  expect(tracks.find(t => t.track.title === '경보설비')?.track.subtitle).toBe('방호요인');
-  expect(tracks[0].track.subtitle).toBe('위험요인');
+  expect(tracks.find(t => t.track.title === '경보설비')?.track.subtitle).toBe('화재·폭발');
+  expect(tracks[0].track.subtitle).toBe('화재·폭발');
   expect(tracks.every(t => !t.track.locked && !t.track.level)).toBe(true);
 });
 
