@@ -233,7 +233,8 @@ async function flushPendingQueue(): Promise<number> {
         // 다시 로그인해도 그 학습 기록은 영영 돌아오지 않는다 — 남겨 두고 멈춘다.
         if (err.kind === 'unauthorized') break;
         // 서버에 닿지 못한 것은 이 항목의 잘못이 아니다 — 시도로 세지 않는다.
-        if (err.kind !== 'offline') item.attempts += 1;
+        // 503 은 서버가 뜨는 중·점검 중이라는 신호(Retry-After)라 역시 세지 않는다.
+        if (err.kind !== 'offline' && err.status !== 503) item.attempts += 1;
         if (!err.retryable || item.attempts >= MAX_ATTEMPTS) {
           // 다시 보내도 소용없거나 너무 많이 실패했다 → 버리고 다음으로 넘어간다.
           removeById(item.id);

@@ -298,28 +298,6 @@ export async function syncPushTokenWithServer(stillAllowed: () => boolean = () =
   }
 }
 
-/** 서버발(發) 알림 트리거 결과 — 텔레그램 /alert1~3 과 동일한 3가지 버전. */
-export interface ServerAlertResult {
-  sent: number;
-  key: string;
-  label: string;
-  title: string;
-}
-
-/**
- * 3가지 알림 버전(1|2|3) 중 하나를 서버가 등록된 모든 기기로 발송하도록 요청한다.
- * 텔레그램 봇의 /alert1~3 명령과 완전히 동일한 경로(백엔드 PushService.Broadcast)를 탄다.
- * 목업/웹/API 미설정 시에는 null 을 반환한다.
- */
-export async function triggerServerAlert(version: 1 | 2 | 3): Promise<ServerAlertResult | null> {
-  if (!env.apiBaseUrl) return null;
-  try {
-    return await apiClient.post<ServerAlertResult>('/inner/api/v1/telegram/alert', { version: String(version) });
-  } catch {
-    return null;
-  }
-}
-
 /**
  * 개발자 모드 테스트용 — 실제 기기(안드로이드/iOS)로 즉시 로컬 알림을 보내고 진동을 울린다.
  * 권한이 없으면 요청하고, 거부되면 false 를 반환한다.

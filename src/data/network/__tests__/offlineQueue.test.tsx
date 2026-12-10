@@ -118,7 +118,7 @@ describe('오프라인 쓰기 큐', () => {
   });
 
   it('서버가 계속 거절하면(5xx) 최대 시도 횟수에서 포기한다', async () => {
-    setQueueSender(async () => { throw new ApiError(503, ''); });
+    setQueueSender(async () => { throw new ApiError(500, ''); });
     await enqueue('POST', '/flaky', {});
     for (let i = 0; i < MAX_ATTEMPTS; i++) await flushQueue();
     expect(await pendingCount()).toBe(0); // 무한히 큐를 막지 않는다
@@ -154,8 +154,20 @@ describe('오프라인 쓰기 큐', () => {
     for (let i = 0; i < MAX_ATTEMPTS * 2; i++) await flushQueue();
     expect(await pendingCount()).toBe(1);
 
-    setQueueSender(async () => { throw new ApiError(503, ''); });
+    setQueueSender(async () => { throw new ApiError(500, ''); });
     for (let i = 0; i < MAX_ATTEMPTS; i++) await flushQueue();
+    expect(await pendingCount()).toBe(0);
+  });
+
+  // 503 은 서버가 아직 뜨는 중이거나 점검 중이라는 뜻이다(Retry-After). 이 항목의 잘못이 아니므로
+  // 시도로 세지 않는다 — 배포 몇 분 사이에 학습 기록이 버려지면 안 된다.
+  it('서버 준비 중(503)에는 시도로 세지 않고 보존한다', async () => {
+    setQueueSender(async () => { throw new ApiError(503, ''); });
+    await enqueue('POST', '/inner/api/v1/progress/attendance', { day: '2026-12-10' });
+    for (let i = 0; i < MAX_ATTEMPTS * 3; i++) await flushQueue();
+    expect(await pendingCount()).toBe(1);
+    setQueueSender(async () => {});
+    await flushQueue();
     expect(await pendingCount()).toBe(0);
   });
 
