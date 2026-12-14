@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ProfileVisibility } from '../domain/models/PublicProfile';
 import type { InterestField } from '../constants/interests';
 import type { AmbientThemeSetting } from '../constants/ambient';
-import { toggleFocus } from '../constants/learnerFocus';
+import { INDUSTRY_OPTIONS, normalizeFocusList, toggleFocus } from '../constants/learnerFocus';
 import {
   DEFAULT_ACCOUNT_SETTINGS,
   normalizeAccountSettings,
@@ -13,7 +13,8 @@ import {
 } from '../domain/models/UserSettings';
 
 export type ThemeMode = 'light' | 'dark' | 'dim' | 'system';
-export type LearnerFocusKind = 'weakAreas' | 'industries' | 'equipment';
+/** 학습 프로필에서 고르는 칸(설비는 v1.1 에서 없앴다 — 저장값만 비워 보낸다). */
+export type LearnerFocusKind = 'weakAreas' | 'industries';
 export type FontScale = 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge';
 
 interface SettingsState {
@@ -167,8 +168,9 @@ export function selectAccountSettings(s: SettingsState): AccountSettings {
     job: s.job,
     experience: s.experience,
     weakAreas: [...s.weakAreas],
-    industries: [...s.industries],
-    equipment: [...s.equipment],
+    industries: normalizeFocusList(s.industries, INDUSTRY_OPTIONS),
+    // 설비 선택은 없앴다 — 늘 빈 목록을 보내 서버에 남은 옛 값도 지운다.
+    equipment: [],
     bio: s.bio,
     flexPromptEnabled: s.flexPromptEnabled,
     showAchievementBadge: s.showAchievementBadge,

@@ -174,6 +174,9 @@ function RootContent() {
         <Stack.Screen name="u/[id]" />
         <Stack.Screen name="privacy" />
         <Stack.Screen name="legal" />
+        <Stack.Screen name="enrollment" />
+        <Stack.Screen name="my-courses" />
+        <Stack.Screen name="learning-history" />
       </Stack>
       <AppTabBar />
       <ToastHost />

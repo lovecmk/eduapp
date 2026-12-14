@@ -9,7 +9,7 @@ import { useSrsStore } from '../store/srsStore';
 export const DAILY_ASSIGNMENT_KEY = 'daily-assignment';
 
 /**
- * 오늘의 학습 — 이 사람에게 오늘 배정된 3~5문제.
+ * 오늘의 학습 — 이 사람에게 오늘 배정된 문제(하루 약 3분 · 최대 9장).
  *
  * ── 왜 날짜를 쿼리 키에 넣나 ────────────────────────────────────────────
  * 이 앱은 하루 종일 켜 둔 채로 쓰인다. 키가 날짜와 무관하면 자정을 넘겨도

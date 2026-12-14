@@ -1,11 +1,11 @@
 import { getSessionEpoch } from './sessionEpoch';
 import { MASTERED_BOX, type Grade, type SrsCardState } from '../../domain/srs';
-import { REVIEW_INTERVAL_DAYS } from '../../constants/learning';
+import { FIRST_REVIEW_DAYS, REVIEW_INTERVAL_DAYS } from '../../constants/learning';
 
 export interface PersonalReviewPolicy { first_days: number; repeat_days: number }
 let policy: PersonalReviewPolicy | null = null;
 let epoch = -1;
-const defaultPolicy = { first_days: REVIEW_INTERVAL_DAYS, repeat_days: REVIEW_INTERVAL_DAYS };
+const defaultPolicy = { first_days: FIRST_REVIEW_DAYS, repeat_days: REVIEW_INTERVAL_DAYS };
 function currentPolicy(): PersonalReviewPolicy {
   return policy && epoch === getSessionEpoch() ? policy : defaultPolicy;
 }

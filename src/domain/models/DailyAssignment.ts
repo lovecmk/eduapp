@@ -1,10 +1,11 @@
 import type { CardDifficulty, LearningCard } from './LearningCard';
 import type { LearningDay } from '../../utils/workday';
+import type { LearningMode } from './LearningProgram';
 
 /**
  * 오늘 이 사람에게 배정된 학습 한 벌.
  *
- * "매일 3~5문제"라는 이 앱의 약속이 실제로 지켜지는 자리다. 장수는 그날의
+ * "하루 약 3분"이라는 이 앱의 약속이 실제로 지켜지는 자리다(시간 예산 180초 · 최대 9장). 장수는 그날의
  * 난이도가 정하고(쉬우면 5, 어려우면 3), 목록은 사람마다·날마다 다르다.
  *
  * 서버(`GET /inner/api/v1/learning/today`)가 권위를 갖고, 그날 처음 물어본 순간 얼려 둔다 —
@@ -17,16 +18,22 @@ export interface DailyAssignment {
   /** 그날 이 사람에게 맞춰 정해진 난이도. */
   difficulty: CardDifficulty;
   /**
-   * 난이도가 정한 목표 장수(3~5).
+   * 그날 실제로 낸 목표 장수(시간 예산 안에서 1~9).
    *
    * `cards.length` 와 따로 두는 이유: 후보가 모자라면 실제 배정이 더 짧을 수 있다.
    * 화면의 "2/5" 에서 5가 이 값이라, 목표를 모르면 진도를 보여줄 수 없다.
    */
   targetCount: number;
-  /** 오늘 나가는 문제. 신규 최대 3장 다음 복습 최대 2장 순서다. */
+  /** 오늘 나가는 문제. 신규 다음 복습 순서다(하루 약 3분 · 최대 9장). */
   cards: DailyCard[];
   /** 그중 오늘 이미 푼 수. */
   doneCount: number;
+  /** 오늘 신규 카드를 고른 학습방식(코스 · 업종 · 기본). 옛 서버 · 캐시에는 없다. */
+  mode?: LearningMode;
+  /** 학습방식 이름 — 코스명 · 업종명. */
+  modeTitle?: string;
+  /** 오늘 카드의 예상 학습시간 합계(초). */
+  estimatedSeconds?: number;
 }
 
 /** 오늘 나가는 문제 한 장. */

@@ -350,8 +350,8 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 description="복수정답 · 순서맞추기 · 연결하기 체험"
                 onPress={go('quiz-examples', ROUTES.quizExamples)}
               />
-              {/* 목표 학습량(신규 3장 · 복습 포함 최대 7장)은 고정 정책이라 조절 UI를 두지 않는다. */}
-              <SettingsBlock anchorId="interests" label="관심 분야" hint="하나를 고르면 그 분야의 문제만 나와요 · 오늘 푼 문제는 바꿔도 하루 목표에 이어져요">
+              {/* 목표 학습량(하루 약 3분 · 최대 9장, 서버 시간 예산)은 고정 정책이라 조절 UI를 두지 않는다. */}
+              <SettingsBlock anchorId="interests" label="관심 분야" hint="기본학습은 고른 분야의 문제로 나와요(수강신청한 업종 · 코스 카드는 분야와 관계없이 나와요) · 오늘 푼 문제는 바꿔도 하루 목표에 이어져요">
                 <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {INTEREST_FIELDS.map((field) => {
                     const active = learningTrackOf(interests) === field;

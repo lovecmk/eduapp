@@ -59,7 +59,7 @@ export function buildLearningCalendar(
         if (item.kind !== 'review' || item.done || completed.has(item.card.id) || !available.has(item.card.id) || selected.has(item.card.id)) return false;
         selected.add(item.card.id);
         return true;
-      }).slice(0, DAILY_REVIEW_CARDS).map(item => item.card);
+      }).map(item => item.card); // 서버 배정이 정한 복습 전부(시간 예산 안에서 2장을 넘을 수 있다)
       if (reviews.length) dueByDate[todayKey] = reviews;
     }
   }

@@ -79,6 +79,12 @@ export default function MyPageScreen() {
       {/* '학습 통계'·'저장한 카드'는 각각 통계 탭(홈 학습현황 더보기)·컬렉션에서 접근되므로
           MY 에서는 중복을 덜어 단순화한다. */}
 
+      {/* ── 학습 — 하루3분ON 학습운영 요구사항 v1.1 §4(수강신청 · 수강현황 · 학습이력). */}
+      <SectionLabel>학습</SectionLabel>
+      <MyRow icon="school-outline" title="수강신청" desc="업종별 · 코스학습을 신청해요(기본학습은 늘 진행)" onPress={() => router.push(ROUTES.enrollment as never)} />
+      <MyRow icon="list-outline" title="나의 수강현황" desc="우선순위 · 진도를 보고 순서를 바꾸거나 취소해요" onPress={() => router.push(ROUTES.myCourses as never)} />
+      <MyRow icon="time-outline" title="학습이력" desc="처음 학습한 날 · 복습 횟수를 카드별로 봐요" onPress={() => router.push(ROUTES.learningHistory as never)} />
+
       {/* ── 내 컬렉션 · 성취 ─────────────────────────────────────────────
           엠블럼(실력)·도감(수집)·트로피(달성)를 한 곳에 모아 성격 태그로 구분한다.
           [안내] 버튼으로 셋의 차이를 언제든 다시 볼 수 있다(초보자 배려). */}

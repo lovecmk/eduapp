@@ -1,6 +1,6 @@
 import { isInterestField, type InterestField } from '../../constants/interests';
 import { DEFAULT_VISIBILITY, type ProfileVisibility } from './PublicProfile';
-import { WEAK_AREA_OPTIONS, normalizeFocusList } from '../../constants/learnerFocus';
+import { INDUSTRY_OPTIONS, WEAK_AREA_OPTIONS, normalizeFocusList } from '../../constants/learnerFocus';
 
 /**
  * 계정에 종속된 설정 — **기기가 아니라 사람을 따라가는 값**.
@@ -131,8 +131,9 @@ export function normalizeAccountSettings(
     job: typeof p.job === 'string' ? p.job.slice(0, 120) : base.job ?? '',
     experience: typeof p.experience === 'string' ? p.experience.slice(0, 40) : base.experience ?? '',
     weakAreas: Array.isArray(p.weakAreas) ? normalizeFocusList(p.weakAreas, WEAK_AREA_OPTIONS) : base.weakAreas ?? [],
-    industries: Array.isArray(p.industries) ? normalizeFocusList(p.industries) : base.industries ?? [],
-    equipment: Array.isArray(p.equipment) ? normalizeFocusList(p.equipment) : base.equipment ?? [],
+    industries: Array.isArray(p.industries) ? normalizeFocusList(p.industries, INDUSTRY_OPTIONS) : base.industries ?? [],
+    // 설비 선택은 v1.1 에서 없앴다 — 예전 값은 비워서 서버에 보낸다(더는 가중치에 쓰이지 않게).
+    equipment: [],
     bio: typeof p.bio === 'string' ? p.bio.slice(0, BIO_MAX) : base.bio,
     flexPromptEnabled: bool(p.flexPromptEnabled, base.flexPromptEnabled),
     showAchievementBadge: bool(p.showAchievementBadge, base.showAchievementBadge),

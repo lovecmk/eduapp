@@ -29,7 +29,7 @@ function StatTile({ icon, color, value, label }: { icon: keyof typeof Ionicons.g
   );
 }
 
-/** 오늘의 학습(하루 신규 5장 상한) — 변경된 학습 시스템을 통계에 반영. */
+/** 오늘의 학습(하루 약 3분 시간 예산) — 변경된 학습 시스템을 통계에 반영. */
 function DailyLearningCard({ streakDays }: { streakDays: number }) {
   const { theme, fontScale } = useTheme();
   const c = theme.colors;
@@ -134,7 +134,7 @@ export default function StatsScreen() {
           <StatTile icon="trophy" color="#F2705B" value={`${stats?.bestStreak ?? 0}일`} label="최고 기록" />
         </View>
 
-        {/* 오늘의 학습(신규 3장 + 복습 포함 5장) — 개인 학습 현황. */}
+        {/* 오늘의 학습(하루 약 3분 · 신규 + 복습, 최대 9장) — 개인 학습 현황. */}
         <DailyLearningCard streakDays={stats?.streakDays ?? 0} />
 
         {/* 주간 학습량(개인 통계). */}

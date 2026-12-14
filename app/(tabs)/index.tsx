@@ -23,6 +23,8 @@ import { useDailyAssignment } from '../../src/hooks/useDailyAssignment';
 import { useLearningCompletion } from '../../src/hooks/useLearningCompletion';
 import { useLearningDay } from '../../src/hooks/useLearningDay';
 import { contentColumn } from '../../src/theme/layout';
+import { MODE_LABEL, cardSeconds, formatSeconds } from '../../src/domain/models/LearningProgram';
+import { industryLabel } from '../../src/constants/learnerFocus';
 import { isRestored, useAccountRestoreStore } from '../../src/store/accountRestoreStore';
 import { AccountRestoreNotice } from '../../src/components/home/AccountRestoreNotice';
 
@@ -67,6 +69,7 @@ export default function HomeScreen() {
   const studyGreen = theme.mode === 'light' ? '#15803D' : '#166534';
   // 오늘 배정된 문제 — 장수는 그날 난이도가 정한다(쉬우면 5, 어려우면 3).
   const { assignment, refetch: refetchToday, isSuccess: assignmentLoaded } = useDailyAssignment();
+  const weakAreas = useSettingsStore((st) => st.weakAreas);
   const todayProgress = completion.isRestDay ? '쉼' : completion.today.target > 0 ? `${completion.today.done}/${completion.today.target}` : assignmentLoaded ? '목표 없음' : '확인 중';
 
   const masteredCount = completion.masteredCards;
@@ -186,7 +189,7 @@ export default function HomeScreen() {
 
         <LivePresenceStrip />
 
-        {/* 오늘의 학습 리추얼 — '하루 딱 5장, 3분'을 눈으로 체감하게: 5칸 진행 + 명확한 학습/복습 구분.
+        {/* 오늘의 학습 리추얼 — '하루 약 3분'을 눈으로 체감하게: 오늘 장수만큼 칸 진행 + 명확한 학습/복습 구분.
             학습은 하루 상한이 있는 '오늘의 목표'(끝이 있는 리추얼), 복습은 언제든 '자유'임을 대비시켜 보여준다. */}
         <Card style={{ paddingVertical: 22 }}>
           <View testID="home-study-heading" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -197,9 +200,18 @@ export default function HomeScreen() {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.surfaceAlt, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
               <Ionicons name="hourglass-outline" size={11} color={c.textSecondary} />
-              <Text style={{ color: c.textSecondary, fontSize: 11 * fs, fontFamily: fontCute, fontWeight: '700' }}>{completion.isRestDay ? `${quota.restDayName} · 복습 가능` : `${DIFFICULTY_LABEL[assignment.difficulty]} ${completion.today.target}문제 · 3분`}</Text>
+              <Text style={{ color: c.textSecondary, fontSize: 11 * fs, fontFamily: fontCute, fontWeight: '700' }}>{completion.isRestDay ? `${quota.restDayName} · 복습 가능` : assignment.mode && assignment.cards.length ? `${completion.today.target}문제 · 약 ${formatSeconds(assignment.cards.reduce((sum, x) => sum + cardSeconds(x.card.studySeconds), 0))}` : `${DIFFICULTY_LABEL[assignment.difficulty]} ${completion.today.target}문제 · 3분`}</Text>
             </View>
           </View>
+
+          {/* 오늘의 학습방식 — 수강신청(코스 1 › 업종 2 › 기본 3)에서 오늘 신규 카드를 고른 곳(요구사항 v1.1 §4 HOME). */}
+          {!completion.isRestDay && assignment.mode ? <Pressable testID="home-study-mode" accessibilityRole="link" onPress={() => router.push(ROUTES.myCourses as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+            <View style={{ backgroundColor: c.primary + '18', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
+              <Text style={{ color: c.primary, fontSize: 11 * fs, fontWeight: '800' }}>{MODE_LABEL[assignment.mode]}</Text>
+            </View>
+            {assignment.mode !== 'BASIC' && assignment.modeTitle ? <Text style={{ flex: 1, color: c.textPrimary, fontSize: 12.5 * fs, fontFamily: fontDisplay }} numberOfLines={1}>{assignment.mode === 'INDUSTRY' ? `${industryLabel(assignment.modeTitle)} 업종` : assignment.modeTitle}</Text> : <Text style={{ flex: 1, color: c.textSecondary, fontSize: 12 * fs, fontFamily: fontBody }} numberOfLines={1}>{weakAreas.length ? `취약 분야 ${weakAreas.slice(0, 3).join(', ')}${weakAreas.length > 3 ? ` 외 ${weakAreas.length - 3}` : ''}` : '내 학습 분야 카드 골고루'}</Text>}
+            <Ionicons name="chevron-forward" size={14} color={c.textSecondary} />
+          </Pressable> : null}
 
           {/* 5칸 진행 도트 — 채워진 칸 = 오늘 마친 학습. '끝이 보이는' 하루 목표를 시각화. */}
           {!completion.isRestDay && completion.today.target > 0 && <View testID="home-study-gauge" accessibilityRole="progressbar" accessibilityLabel="오늘의 학습 진도" accessibilityValue={{ min: 0, max: completion.today.target, now: completion.today.done }} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 12, paddingHorizontal: 2 }}>

@@ -10,6 +10,8 @@ import { ApiError } from '../network/errors';
 import { assertSessionEpoch, getSessionEpoch } from '../network/sessionEpoch';
 import { DAILY_NEW_CARDS, DAILY_REVIEW_CARDS } from '../../constants/learning';
 import type { LearningDay } from '../../utils/workday';
+import type { LearningMode } from '../../domain/models/LearningProgram';
+const MODES: readonly LearningMode[] = ['COURSE', 'INDUSTRY', 'BASIC'];
 export interface TodayPlanDTO {
   learning_day?: LearningDay;
   personalized?: boolean;
@@ -19,6 +21,11 @@ export interface TodayPlanDTO {
   difficulty_cd?: string;
   target_count?: number;
   done_count?: number;
+  /** 오늘 신규 카드를 고른 학습방식과 그 이름(코스명 · 업종명 · 기본학습). */
+  mode?: string;
+  mode_title?: string;
+  /** 오늘 카드의 예상 학습시간 합계(초, 목표 180초). */
+  estimated_seconds?: number;
   cards?: (CardDTO & { kind?: string; done?: boolean; recommend_reason?: string; recommend_score?: number })[];
 }
 
@@ -90,6 +97,9 @@ export class DailyAssignmentRepository implements IDailyAssignmentRepository {
       targetCount: dto.target_count && dto.target_count > 0 ? dto.target_count : cards.length,
       cards,
       doneCount: dto.done_count ?? cards.filter((c) => c.done).length,
+      mode: MODES.includes(dto.mode as LearningMode) ? dto.mode as LearningMode : undefined,
+      modeTitle: typeof dto.mode_title === 'string' && dto.mode_title ? dto.mode_title : undefined,
+      estimatedSeconds: count(dto.estimated_seconds) ? dto.estimated_seconds : undefined,
     };
   }
 }
