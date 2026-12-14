@@ -22,6 +22,7 @@ import { contentColumn } from '../src/theme/layout';
 import { BIO_MAX } from '../src/domain/models/UserSettings';
 import { toast } from '../src/store/toastStore';
 import { LearnerProfileFields } from '../src/components/settings/LearnerProfileFields';
+import { LearnerFocusFields } from '../src/components/settings/LearnerFocusFields';
 
 export default function ProfileScreen() {
   const { theme, fontScale: fs } = useTheme();
@@ -192,6 +193,7 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={c.primary} />
         </Pressable>
         <LearnerProfileFields job={learningProfile.job} experience={learningProfile.experience} interests={learningProfile.interests} companyJob={user?.jobTitle} onJob={value => learningProfile.setLearnerProfile(value, learningProfile.experience)} onExperience={value => learningProfile.setLearnerProfile(user?.jobTitle || learningProfile.job, value)} onInterest={learningProfile.toggleInterest} />
+        <LearnerFocusFields />
       </ScrollView>
     </View>
   );

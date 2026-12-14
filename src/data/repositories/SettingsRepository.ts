@@ -24,6 +24,9 @@ interface SettingsDTO {
   interests?: string[];
   job?: string;
   experience?: string;
+  weak_areas?: string[];
+  industries?: string[];
+  equipment?: string[];
   bio_txt?: string;
   flex_prompt_yn?: boolean;
   achievement_badge_yn?: boolean;
@@ -66,6 +69,9 @@ function toPatch(dto: SettingsDTO): AccountSettingsPatch {
   if (dto.interests !== undefined) out.interests = dto.interests;
   if (dto.job !== undefined) out.job = dto.job;
   if (dto.experience !== undefined) out.experience = dto.experience;
+  if (dto.weak_areas !== undefined) out.weakAreas = dto.weak_areas;
+  if (dto.industries !== undefined) out.industries = dto.industries;
+  if (dto.equipment !== undefined) out.equipment = dto.equipment;
   if (dto.bio_txt !== undefined) out.bio = dto.bio_txt;
   if (dto.flex_prompt_yn !== undefined) out.flexPromptEnabled = dto.flex_prompt_yn;
   if (dto.achievement_badge_yn !== undefined) out.showAchievementBadge = dto.achievement_badge_yn;
@@ -102,6 +108,9 @@ function toDTO(s: AccountSettings, updatedAt: Date): SettingsDTO {
     interests: [...s.interests],
     job: s.job ?? '',
     experience: s.experience ?? '',
+    weak_areas: [...s.weakAreas],
+    industries: [...s.industries],
+    equipment: [...s.equipment],
     bio_txt: s.bio,
     flex_prompt_yn: s.flexPromptEnabled,
     achievement_badge_yn: s.showAchievementBadge,

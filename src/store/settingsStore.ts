@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ProfileVisibility } from '../domain/models/PublicProfile';
 import type { InterestField } from '../constants/interests';
 import type { AmbientThemeSetting } from '../constants/ambient';
+import { toggleFocus } from '../constants/learnerFocus';
 import {
   DEFAULT_ACCOUNT_SETTINGS,
   normalizeAccountSettings,
@@ -12,6 +13,7 @@ import {
 } from '../domain/models/UserSettings';
 
 export type ThemeMode = 'light' | 'dark' | 'dim' | 'system';
+export type LearnerFocusKind = 'weakAreas' | 'industries' | 'equipment';
 export type FontScale = 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge';
 
 interface SettingsState {
@@ -50,6 +52,11 @@ interface SettingsState {
   job: string;
   experience: string;
   setLearnerProfile: (job: string, experience: string) => void;
+  /** 학습 프로필 — 취약 분야 · 희망 업종 · 희망 설비(기본모드가 이 카드를 앞세운다) */
+  weakAreas: string[];
+  industries: string[];
+  equipment: string[];
+  toggleLearnerFocus: (kind: LearnerFocusKind, value: string) => void;
   profileImage: string | null;
   /** 내 프로필 한 줄 소개(bio) */
   bio: string;
@@ -159,6 +166,9 @@ export function selectAccountSettings(s: SettingsState): AccountSettings {
     interests: [...s.interests],
     job: s.job,
     experience: s.experience,
+    weakAreas: [...s.weakAreas],
+    industries: [...s.industries],
+    equipment: [...s.equipment],
     bio: s.bio,
     flexPromptEnabled: s.flexPromptEnabled,
     showAchievementBadge: s.showAchievementBadge,
@@ -174,6 +184,10 @@ export const useSettingsStore = create<SettingsState>()(
       job: '',
       experience: '',
       setLearnerProfile: (job, experience) => set({ job: job.trim().slice(0, 120), experience: experience.trim().slice(0, 40) }),
+      weakAreas: [],
+      industries: [],
+      equipment: [],
+      toggleLearnerFocus: (kind, value) => set((s) => ({ [kind]: toggleFocus(s[kind], value) }) as Partial<SettingsState>),
       accountOwnerId: null,
       accountUpdatedAt: 0,
 

@@ -1,5 +1,6 @@
 import { isInterestField, type InterestField } from '../../constants/interests';
 import { DEFAULT_VISIBILITY, type ProfileVisibility } from './PublicProfile';
+import { WEAK_AREA_OPTIONS, normalizeFocusList } from '../../constants/learnerFocus';
 
 /**
  * 계정에 종속된 설정 — **기기가 아니라 사람을 따라가는 값**.
@@ -47,6 +48,12 @@ export interface AccountSettings {
   interests: string[];
   job?: string;
   experience?: string;
+  /** 보완하고 싶은 취약 분야(중분류 이름) — 기본모드가 이 분야 카드를 앞세운다 */
+  weakAreas: string[];
+  /** 학습 희망 업종(업종 목록 그대로, 특성화는 '(특)' 포함) */
+  industries: string[];
+  /** 학습 희망 설비(설비명) */
+  equipment: string[];
   bio: string;
   flexPromptEnabled: boolean;
   showAchievementBadge: boolean;
@@ -123,6 +130,9 @@ export function normalizeAccountSettings(
     interests: Array.isArray(p.interests) ? p.interests.filter(isInterestField) : base.interests,
     job: typeof p.job === 'string' ? p.job.slice(0, 120) : base.job ?? '',
     experience: typeof p.experience === 'string' ? p.experience.slice(0, 40) : base.experience ?? '',
+    weakAreas: Array.isArray(p.weakAreas) ? normalizeFocusList(p.weakAreas, WEAK_AREA_OPTIONS) : base.weakAreas ?? [],
+    industries: Array.isArray(p.industries) ? normalizeFocusList(p.industries) : base.industries ?? [],
+    equipment: Array.isArray(p.equipment) ? normalizeFocusList(p.equipment) : base.equipment ?? [],
     bio: typeof p.bio === 'string' ? p.bio.slice(0, BIO_MAX) : base.bio,
     flexPromptEnabled: bool(p.flexPromptEnabled, base.flexPromptEnabled),
     showAchievementBadge: bool(p.showAchievementBadge, base.showAchievementBadge),
@@ -157,6 +167,9 @@ export const DEFAULT_ACCOUNT_SETTINGS: AccountSettings = {
   interests: [],
   job: '',
   experience: '',
+  weakAreas: [],
+  industries: [],
+  equipment: [],
   bio: '',
   flexPromptEnabled: true,
   showAchievementBadge: true,

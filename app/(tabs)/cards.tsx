@@ -1081,7 +1081,7 @@ function CardsContent() {
             )}
           </View>
         </View>
-        {todayCard && <Text style={{ color: c.primary, marginBottom: 4, fontSize: 12 * fs }}>{todayCard.kind === 'review' ? '복습 카드' : '신규 카드'}{todayCard.recommendReason ? ` · ${{ JOB: '직무 핵심', WEAKNESS: '취약분야', EXPLORE: '확장·탐색', REVIEW_DUE: '복습예정일 도래', OPERATOR: '필수·우선 학습' }[todayCard.recommendReason] ?? '맞춤 추천'}` : ''}</Text>}
+        {todayCard && <Text style={{ color: c.primary, marginBottom: 4, fontSize: 12 * fs }}>{todayCard.kind === 'review' ? '복습 카드' : '신규 카드'}{todayCard.recommendReason ? ` · ${{ JOB: '직무 핵심', WEAKNESS: '취약분야', EXPLORE: '확장·탐색', REVIEW_DUE: '복습예정일 도래', OPERATOR: '필수·우선 학습', INDUSTRY: '희망 업종·설비' }[todayCard.recommendReason] ?? '맞춤 추천'}` : ''}</Text>}
         <View style={{ height: 4, backgroundColor: c.surfaceAlt, borderRadius: 3, overflow: 'hidden' }}>
           <View style={{ width: `${Math.round((index / Math.max(deck.length, 1)) * 100)}%`, height: '100%', backgroundColor: c.primary, borderRadius: 3 }} />
         </View>
