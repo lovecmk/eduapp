@@ -16,6 +16,7 @@ import { restoring, restored, useAccountRestoreStore } from '../store/accountRes
 import { queryClient } from '../data/network/queryClient';
 import { learningTrackOf } from '../constants/interests';
 import { DAILY_ASSIGNMENT_KEY } from './useDailyAssignment';
+import { LEARNING_PROGRAMS_KEY } from './useLearningPrograms';
 
 /**
  * 계정 설정을 서버와 맞춘다.
@@ -71,6 +72,8 @@ export function useSettingsSync(): void {
     // 보낸 설정이 이것과 다르면 카드 목록 · 오늘의 학습을 다시 받는다. (이전 전송값과만 비교하면
     // 로그인 직후 첫 전송처럼 비교할 값이 없는 경로에서 분야가 바뀌어도 다시 받지 않았다.)
     let servedTrack: ReturnType<typeof learningTrackOf> | null = null;
+    // 서버는 취약 분야 · 희망 업종이 바뀌면 아직 시작하지 않은 오늘 학습을 다시 짠다 — 그 뒤 HOME · 수강신청을 새로 받는다.
+    let servedFocus: string | null = null;
     restoring('settings', userId, epoch);
 
     /** 스토어 변경이 '사용자의 손'이 아님을 표시하고 실행한다. */
@@ -107,6 +110,13 @@ export function useSettingsSync(): void {
           void queryClient.invalidateQueries({ queryKey: ['cards'] });
           void queryClient.invalidateQueries({ queryKey: [DAILY_ASSIGNMENT_KEY] });
         }
+        const focus = JSON.stringify([settings.weakAreas, settings.industries]);
+        // 이 세션의 첫 전송도 포함한다 — 옛 판에서 넘어온 첫 저장(설비 비움 · 일반 업종 정리)도 서버가 오늘 학습을 다시 짠다.
+        if (servedFocus !== focus) {
+          void queryClient.invalidateQueries({ queryKey: [DAILY_ASSIGNMENT_KEY] });
+          void queryClient.invalidateQueries({ queryKey: [LEARNING_PROGRAMS_KEY] });
+        }
+        servedFocus = focus;
         // 주인·시각을 확정한다(값은 그대로). 인수(첫 로그인) 경로가 여기서 끝난다.
         if (fingerprint(currentSettings()) === print) {
           withoutMarking(() =>

@@ -23,7 +23,7 @@ import { useDailyAssignment } from '../../src/hooks/useDailyAssignment';
 import { useLearningCompletion } from '../../src/hooks/useLearningCompletion';
 import { useLearningDay } from '../../src/hooks/useLearningDay';
 import { contentColumn } from '../../src/theme/layout';
-import { MODE_LABEL, cardSeconds, formatSeconds } from '../../src/domain/models/LearningProgram';
+import { MODE_LABEL, formatSeconds, plannedSeconds } from '../../src/domain/models/LearningProgram';
 import { industryLabel } from '../../src/constants/learnerFocus';
 import { isRestored, useAccountRestoreStore } from '../../src/store/accountRestoreStore';
 import { AccountRestoreNotice } from '../../src/components/home/AccountRestoreNotice';
@@ -200,7 +200,7 @@ export default function HomeScreen() {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.surfaceAlt, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
               <Ionicons name="hourglass-outline" size={11} color={c.textSecondary} />
-              <Text style={{ color: c.textSecondary, fontSize: 11 * fs, fontFamily: fontCute, fontWeight: '700' }}>{completion.isRestDay ? `${quota.restDayName} · 복습 가능` : assignment.mode && assignment.cards.length ? `${completion.today.target}문제 · 약 ${formatSeconds(assignment.cards.reduce((sum, x) => sum + cardSeconds(x.card.studySeconds), 0))}` : `${DIFFICULTY_LABEL[assignment.difficulty]} ${completion.today.target}문제 · 3분`}</Text>
+              <Text style={{ color: c.textSecondary, fontSize: 11 * fs, fontFamily: fontCute, fontWeight: '700' }}>{completion.isRestDay ? `${quota.restDayName} · 복습 가능` : assignment.mode && assignment.cards.length ? `${completion.today.target}문제 · 약 ${formatSeconds(plannedSeconds(assignment.estimatedSeconds, assignment.cards.map((x) => x.card.studySeconds)))}` : `${DIFFICULTY_LABEL[assignment.difficulty]} ${completion.today.target}문제 · 3분`}</Text>
             </View>
           </View>
 

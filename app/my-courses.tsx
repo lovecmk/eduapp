@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +11,7 @@ import { contentColumn } from '../src/theme/layout';
 import { ROUTES } from '../src/constants/routes';
 import { industryLabel } from '../src/constants/learnerFocus';
 import { useLearningProgramAction, useLearningPrograms } from '../src/hooks/useLearningPrograms';
-import { APPLY_TIMING, MODE_LABEL, STATUS_LABEL, moveWithinType, programErrorMessage, programUnsupported, progressPercent, type Enrollment } from '../src/domain/models/LearningProgram';
+import { APPLY_TIMING, MODE_LABEL, STATUS_LABEL, kstDate, moveWithinType, programErrorMessage, programUnsupported, progressPercent, type Enrollment } from '../src/domain/models/LearningProgram';
 import { toast } from '../src/store/toastStore';
 
 const titleOf = (e: Enrollment) => (e.type === 'INDUSTRY' ? `${industryLabel(e.title)} (특) 업종` : e.title);
@@ -29,6 +29,8 @@ export default function MyCoursesScreen() {
   const [cancelTarget, setCancelTarget] = useState<Enrollment | null>(null);
   const data = programs.data;
   const busy = action.isPending;
+  // 확인 버튼을 빠르게 두 번 누르면 취소 요청이 두 번 나간다 — 닫히기 전 두 번째 탭을 막는다.
+  const cancelling = useRef(false);
 
   const fail = (e: unknown) => toast(programErrorMessage(e, '바꾸지 못했어요'), 'warn', 2600);
   const move = (e: Enrollment, delta: -1 | 1) => {
@@ -38,10 +40,13 @@ export default function MyCoursesScreen() {
   };
   const confirmCancel = () => {
     const target = cancelTarget;
+    if (!target || busy || cancelling.current) return;
+    cancelling.current = true;
     setCancelTarget(null);
-    if (target) action.mutate({ kind: 'cancel', id: target.id }, {
+    action.mutate({ kind: 'cancel', id: target.id }, {
       onSuccess: () => toast(`${titleOf(target)} 수강을 취소했어요 · ${APPLY_TIMING}`, 'success', 3200),
       onError: fail,
+      onSettled: () => { cancelling.current = false; },
     });
   };
 
@@ -108,7 +113,7 @@ export default function MyCoursesScreen() {
             {data.completed.map(e => (
               <View key={e.id} style={card}>
                 <Text style={{ color: c.textPrimary, fontSize: 14 * fs, fontFamily: fontDisplay }}>{titleOf(e)}</Text>
-                <Text style={small}>{MODE_LABEL[e.type]} · {e.learned}/{e.total}장 완료{e.completedAt ? ` · ${e.completedAt.slice(0, 10)}` : ''}</Text>
+                <Text style={small}>{MODE_LABEL[e.type]} · {e.learned}/{e.total}장 완료{kstDate(e.completedAt) ? ` · ${kstDate(e.completedAt)}` : ''}</Text>
               </View>
             ))}
           </>}
@@ -122,7 +127,7 @@ export default function MyCoursesScreen() {
           <Pressable accessibilityRole="button" onPress={() => setCancelTarget(null)} style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: c.surfaceAlt }}>
             <Text style={{ color: c.textPrimary, fontWeight: '700' }}>계속 수강</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" testID="confirm-cancel-enrollment" onPress={confirmCancel} style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: c.error }}>
+          <Pressable accessibilityRole="button" testID="confirm-cancel-enrollment" disabled={busy} onPress={confirmCancel} style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: c.error }}>
             <Text style={{ color: '#fff', fontWeight: '800' }}>수강 취소</Text>
           </Pressable>
         </View>

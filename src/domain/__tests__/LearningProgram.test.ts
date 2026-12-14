@@ -1,4 +1,4 @@
-import { formatSeconds, moveWithinType, progressPercent, type Enrollment } from '../models/LearningProgram';
+import { formatSeconds, kstDate, moveWithinType, plannedSeconds, progressPercent, type Enrollment } from '../models/LearningProgram';
 import { buildLearningHistory, dayKeyToTime } from '../learningHistory';
 import { parseProgramOverview } from '../../data/repositories/LearningProgramRepository';
 import { DailyAssignmentRepository } from '../../data/repositories/DailyAssignmentRepository';
@@ -93,5 +93,16 @@ describe('학습이력', () => {
     const at = Date.parse('2026-12-01T01:00:00Z'); // KST 12/1 10시
     const rows = buildLearningHistory({ a: { box: 1, dueAt: at + 86_400_000, reps: 1, lapses: 1, lastGrade: 'again', lastReviewedAt: at } }, {}, () => 'A');
     expect(new Date(rows[0].nextReviewAt!).toISOString()).toBe('2026-12-05T15:00:00.000Z'); // KST 12/6 0시
+  });
+  it('HOME 예상 시간은 서버 값을 쓰고, 없을 때만 카드 시간을 더한다', () => {
+    expect(plannedSeconds(180, [40, 40, 40, 40, 40, 40])).toBe(180);
+    expect(plannedSeconds(undefined, [20, 30, undefined])).toBe(80);
+    expect(plannedSeconds(0, [20])).toBe(20);
+  });
+  it('완료일은 KST 날짜로 보인다(UTC 서버 시각도 하루 밀리지 않는다)', () => {
+    expect(kstDate('2026-12-14T23:30:00Z')).toBe('2026.12.15');
+    expect(kstDate('2026-12-15T08:00:00+09:00')).toBe('2026.12.15');
+    expect(kstDate(undefined)).toBe('');
+    expect(kstDate('not a date')).toBe('');
   });
 });

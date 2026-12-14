@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, FlatList } from 'react-native';
+import { View, Text, FlatList, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../src/theme/ThemeProvider';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
@@ -26,8 +26,8 @@ export default function LearningHistoryScreen() {
   const all = useAllTrackCards();
   const rows = useMemo(() => {
     const titles = new Map((all.data ?? []).map((card) => [card.id, card.title]));
-    // 목록을 받았는데도 없으면 삭제 · 철회된 카드다 — '불러오는 중'으로 영원히 남기지 않는다.
-    const missing = all.isSuccess || all.isError ? '지금은 볼 수 없는 카드' : '카드 정보를 불러오는 중';
+    // 목록을 받았는데도 없으면 삭제 · 철회된 카드다. 목록을 못 받았으면(오프라인 · 서버 오류) 삭제로 오해하지 않게 따로 말한다.
+    const missing = all.isSuccess ? '지금은 볼 수 없는 카드' : all.isError ? '카드 제목을 불러오지 못했어요' : '카드 정보를 불러오는 중';
     return buildLearningHistory(srsCards, history, (id) => titles.get(id), missing);
   }, [srsCards, history, all.data, all.isSuccess, all.isError]);
 
@@ -38,7 +38,7 @@ export default function LearningHistoryScreen() {
         <Meta c={c} fs={fs} label="처음 학습" value={day(item.firstStudiedAt)} />
         <Meta c={c} fs={fs} label="복습" value={`${item.reviewCount}회`} />
         <Meta c={c} fs={fs} label="마지막" value={day(item.lastStudiedAt)} />
-        <Meta c={c} fs={fs} label="다음 복습" value={item.nextReviewAt === null ? '-' : item.nextReviewAt - Date.now() > REVIEW_DONE_AFTER ? '완료' : day(item.nextReviewAt)} />
+        <Meta c={c} fs={fs} label="다음 복습" value={item.nextReviewAt === null ? '-' : item.nextReviewAt - Date.now() > REVIEW_DONE_AFTER ? '완료' : item.nextReviewAt <= Date.now() ? '복습할 때예요' : day(item.nextReviewAt)} />
       </View>
     </View>
   );
@@ -51,7 +51,14 @@ export default function LearningHistoryScreen() {
         keyExtractor={(r) => r.cardId}
         renderItem={renderItem}
         contentContainerStyle={{ padding: 20, paddingBottom: 48, ...contentColumn }}
-        ListHeaderComponent={rows.length ? <Text style={{ color: c.textSecondary, fontSize: 13 * fs, fontFamily: fontBody, marginBottom: 10 }}>지금까지 {rows.length}장을 학습했어요. 첫 복습은 처음 학습한 날로부터 5일 뒤에 찾아와요.</Text> : null}
+        ListHeaderComponent={rows.length ? <View style={{ marginBottom: 10 }}>
+          <Text style={{ color: c.textSecondary, fontSize: 13 * fs, fontFamily: fontBody }}>지금까지 {rows.length}장을 학습했어요. 첫 복습은 처음 학습한 날로부터 5일 뒤에 찾아와요.</Text>
+          {all.isError && !all.isFetching ? (
+            <Pressable accessibilityRole="button" onPress={() => void all.refetch()} hitSlop={6} style={{ marginTop: 6, alignSelf: 'flex-start' }}>
+              <Text style={{ color: c.primary, fontSize: 13 * fs, fontWeight: '700' }}>카드 제목 다시 불러오기</Text>
+            </Pressable>
+          ) : null}
+        </View> : null}
         ListEmptyComponent={<View style={{ alignItems: 'center', paddingVertical: 60 }}>
           <Ionicons name="time-outline" size={30} color={c.textSecondary} />
           <Text style={{ color: c.textSecondary, fontSize: 13 * fs, marginTop: 8, fontFamily: fontBody }}>아직 학습한 카드가 없어요</Text>

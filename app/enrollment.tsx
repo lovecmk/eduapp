@@ -58,7 +58,7 @@ export default function EnrollmentScreen() {
             </Text>
             <Text style={{ ...body, marginTop: 6 }}>우선순위: 코스학습(1) › 업종별 학습(2) › 기본학습(3). 신청해도 하루 학습량은 약 3분 그대로예요. {APPLY_TIMING}.</Text>
             <Pressable accessibilityRole="link" onPress={() => router.push(ROUTES.myCourses as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 10 }}>
-              <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 * fs }}>나의 수강현황 보기 ({data.enrollments.length}개 수강 중)</Text>
+              <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 * fs }}>나의 수강현황 보기 (신청 {data.enrollments.length}개)</Text>
               <Ionicons name="chevron-forward" size={14} color={c.primary} />
             </Pressable>
           </View>

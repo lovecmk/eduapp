@@ -189,7 +189,8 @@ export const useSettingsStore = create<SettingsState>()(
       weakAreas: [],
       industries: [],
       equipment: [],
-      toggleLearnerFocus: (kind, value) => set((s) => ({ [kind]: toggleFocus(s[kind], value) }) as Partial<SettingsState>),
+      // 옛 판의 일반 업종이 남아 있으면 개수 상한에 걸려 특별 업종을 못 고른다 — 고를 수 있는 값으로 먼저 정리한다.
+      toggleLearnerFocus: (kind, value) => set((s) => ({ [kind]: toggleFocus(kind === 'industries' ? normalizeFocusList(s.industries, INDUSTRY_OPTIONS) : s[kind], value) }) as Partial<SettingsState>),
       accountOwnerId: null,
       accountUpdatedAt: 0,
 

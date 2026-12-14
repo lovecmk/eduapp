@@ -100,6 +100,24 @@ export function programUnsupported(e: unknown): boolean {
 /** 신청 · 순서 변경 · 취소가 오늘 학습에 언제 반영되는지(요구사항 v1.1 §2). */
 export const APPLY_TIMING = '오늘 학습을 시작하기 전이면 오늘부터, 이미 시작했다면 내일부터 반영돼요';
 
+/**
+ * 오늘 학습 예상 시간 — 서버가 편성하며 잰 estimated_seconds 를 그대로 쓴다.
+ * 옛 서버처럼 값이 없을 때만 카드별 시간을 더한다(앱 매퍼는 학습시간 없는 카드를 40초로 채워 서버의 30초와 다르다).
+ */
+export function plannedSeconds(estimated: number | undefined, studySeconds: readonly (number | undefined)[]): number {
+  if (estimated !== undefined && estimated > 0) return estimated;
+  return studySeconds.reduce<number>((sum, s) => sum + cardSeconds(s), 0);
+}
+
+/** 서버 시각(RFC3339) → KST 'YYYY.MM.DD'. 읽을 수 없으면 빈 문자열. */
+export function kstDate(iso: string | undefined): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return '';
+  const d = new Date(t + 9 * 3_600_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}.${pad(d.getUTCMonth() + 1)}.${pad(d.getUTCDate())}`;
+}
+
 /** 카드 한 장의 예산 시간 — 서버 service.cardSeconds 와 같다(20/30/40, 옛 60초 카드는 60, 값 없음은 30). */
 export function cardSeconds(studySeconds: number | undefined): number {
   const s = studySeconds ?? 0;
