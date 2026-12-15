@@ -10,7 +10,7 @@ import { FACTION_LIST, getFaction, type FactionId, type Faction } from '../src/c
 import { fontBody, fontDisplay } from '../src/theme/tokens';
 import { hapticTap, hapticSuccess } from '../src/utils/haptics';
 import { useGoBack } from '../src/hooks/useGoBack';
-import { ExperienceStep } from '../src/components/settings/ExperienceStep';
+import { LearningProfileFlow } from '../src/components/settings/LearningProfileFlow';
 import { useAuthStore } from '../src/store/authStore';
 import { isRestored, useAccountRestoreStore } from '../src/store/accountRestoreStore';
 import { confirmFaction } from '../src/data/sync/faction';
@@ -112,7 +112,7 @@ export default function FactionSelectScreen() {
   const { entries, retryFailed } = useAccountRestoreStore();
   const ready = isRestored(entries.faction, userId);
   const [picked, setPicked] = useState<FactionId | null>(null);
-  const [step, setStep] = useState<'experience' | 'faction'>('experience');
+  const [step, setStep] = useState<'profile' | 'faction'>('profile');
 
   const activeFaction = FACTION_LIST.find((f) => f.id === picked) ?? null;
 
@@ -143,7 +143,8 @@ export default function FactionSelectScreen() {
     </SafeAreaView>;
   }
 
-  if (step === 'experience') return <ExperienceStep onContinue={() => setStep('faction')} />;
+  // 시작하기 1 · 2 단계 — 학습 프로필(직무 · 경력 필수, 취약 분야 · 희망 업종 선택). 3 단계가 진영이다.
+  if (step === 'profile') return <LearningProfileFlow totalSteps={3} finishLabel="다음 · 진영 선택" onDone={() => setStep('faction')} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
@@ -153,8 +154,8 @@ export default function FactionSelectScreen() {
       >
         <View style={{ alignItems: 'center', marginTop: 12, marginBottom: 20 }}>
           <Text style={{ fontSize: 34 }}>🏳️</Text>
-          <Pressable accessibilityRole="button" onPress={() => setStep('experience')} style={{ padding: 8 }}>
-            <Text style={{ color: c.primary, fontSize: 12 * fs, fontFamily: fontBody }}>시작하기 · 2 / 2 · 경력 다시 선택</Text>
+          <Pressable accessibilityRole="button" onPress={() => setStep('profile')} style={{ padding: 8 }}>
+            <Text style={{ color: c.primary, fontSize: 12 * fs, fontFamily: fontBody }}>시작하기 · 3 / 3 · 학습 프로필 다시 선택</Text>
           </Pressable>
           <Text style={{ color: c.textPrimary, fontSize: 22 * fs, marginTop: 10, fontFamily: fontDisplay }}>진영을 선택하세요</Text>
           <Text style={{ color: c.textSecondary, fontSize: 13 * fs, marginTop: 8, lineHeight: 20 * fs, textAlign: 'center', fontFamily: fontBody }}>

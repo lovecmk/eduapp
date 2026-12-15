@@ -24,6 +24,7 @@ import {
 } from '../../src/domain/validation/auth';
 import { APP_NAME } from '../../src/constants/brand';
 import { LearnerProfileFields } from '../../src/components/settings/LearnerProfileFields';
+import { basicsHint } from '../../src/domain/learnerProfile';
 import { useSettingsStore } from '../../src/store/settingsStore';
 import type { InterestField } from '../../src/constants/interests';
 
@@ -138,6 +139,12 @@ export default function SignupScreen() {
       return;
     }
     if (Object.keys(next).length > 0) return;
+    // 직무 · 업무 경력은 학습 프로필의 필수 항목이다(요구사항 v1.1 §2). 회사 계정 직무는 가입 뒤에 확정되므로 여기서는 직접 입력을 본다.
+    const profileHint = basicsHint({ job, experience });
+    if (profileHint) {
+      setFormHint(profileHint);
+      return;
+    }
 
     const ok = await register({
       username: username.trim(),
@@ -243,9 +250,12 @@ export default function SignupScreen() {
           <TextField label="비밀번호" value={pw} onChangeText={(t) => { setPw(t); clearField('pw'); }} secureTextEntry placeholder={PASSWORD_PLACEHOLDER}
             status={errors.pw ? 'error' : 'default'} helperText={errors.pw} />
           <TextField label="비밀번호 확인" value={pw2} onChangeText={(t) => { setPw2(t); clearField('pw2'); }} secureTextEntry placeholder="비밀번호를 다시 입력하세요"
-            status={errors.pw2 ? 'error' : 'default'} helperText={errors.pw2 ?? authError ?? formHint ?? undefined} />
+            status={errors.pw2 ? 'error' : 'default'} helperText={errors.pw2 ?? undefined} />
 
           <LearnerProfileFields job={job} experience={experience} interests={interests} onJob={setJob} onExperience={setExperience} onInterest={value => setInterests([value])} />
+          {authError ?? formHint ? (
+            <Text accessibilityLiveRegion="polite" style={{ color: c.error, fontSize: 13 * fs, fontFamily: fontBody, marginBottom: 6 }}>{authError ?? formHint}</Text>
+          ) : null}
           <View style={{ marginTop: 8 }}>
             <Button label="가입 완료" variant="filled" loading={loading} onPress={onSubmit} />
           </View>

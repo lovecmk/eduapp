@@ -6,6 +6,7 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 import { useResponsive } from '../../src/theme/responsive';
 import { useAuthStore } from '../../src/store/authStore';
 import { useSettingsStore } from '../../src/store/settingsStore';
+import { useLearningProfilePrompt } from '../../src/hooks/useLearningProfilePrompt';
 import { useMomentStore } from '../../src/store/momentStore';
 import { Card } from '../../src/components/ui/Card';
 import { HomeSkeleton } from '../../src/components/skeletons';
@@ -108,6 +109,9 @@ export default function HomeScreen() {
       router.push(ROUTES.factionSelect as never);
     }
   }, [factionHydrated, factionRestore, user, faction, router]);
+
+  // 진영은 있는데 직무 · 경력이 빈 계정 — 최초 학습 프로필을 한 번 연다(요구사항 v1.1 §2).
+  useLearningProfilePrompt();
 
   // 실행 기록은 유지하고 시작 팝업은 전역 DailyLearningWelcome 한 곳에서 표시한다.
   useEffect(() => {

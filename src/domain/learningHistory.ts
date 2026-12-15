@@ -8,8 +8,8 @@ const kstMidnight = (t: number) => Math.floor((t + KST) / DAY) * DAY - KST;
 export const REVIEW_DONE_AFTER = 3650 * DAY;
 
 /**
- * 학습이력 한 줄 — 하루3분ON 학습운영 요구사항 v1.1 §4 'MY › 학습이력'.
- * 처음 학습한 날, 복습 횟수(첫 학습 뒤 다시 본 횟수), 마지막 학습 시각, 다음 복습 예정.
+ * 학습이력 한 줄 — 하루3분ON 학습운영 요구사항 v1.1 §2 'MY › 학습이력(개별 카드 최초 학습 및 복습 이력)'.
+ * 처음 학습한 날, 복습 횟수(첫 학습 뒤 다시 본 횟수), 마지막 학습 시각, 다음 복습 예정, 날짜별 학습 기록.
  */
 export interface LearningHistoryRow {
   cardId: string;
@@ -18,6 +18,21 @@ export interface LearningHistoryRow {
   reviewCount: number;
   lastStudiedAt: number | null;
   nextReviewAt: number | null;
+  /** 이 카드를 학습한 날(KST 자정, 오래된 순). 첫째 날이 처음 학습, 나머지가 복습한 날이다. */
+  studyDays: number[];
+}
+
+/** 이력 화면의 묶음 — 전체, 복습할 때가 된 카드, 복습을 마친 카드(이해했어요). */
+export type HistoryFilter = 'all' | 'due' | 'done';
+
+export function historyStatus(row: LearningHistoryRow, now = Date.now()): 'due' | 'done' | 'scheduled' | 'none' {
+  if (row.nextReviewAt === null) return 'none';
+  if (row.nextReviewAt - now > REVIEW_DONE_AFTER) return 'done';
+  return row.nextReviewAt <= now ? 'due' : 'scheduled';
+}
+
+export function filterHistory(rows: readonly LearningHistoryRow[], filter: HistoryFilter, now = Date.now()): LearningHistoryRow[] {
+  return filter === 'all' ? [...rows] : rows.filter(r => historyStatus(r, now) === filter);
 }
 
 /** `YYYY-M-D`(월 0부터, KST) → 그날 KST 자정의 epoch ms. 형식이 다르면 null. */
@@ -37,26 +52,34 @@ export function buildLearningHistory(
   titleOf: (id: string) => string | undefined,
   missingTitle = '카드 정보를 불러오는 중',
 ): LearningHistoryRow[] {
-  const firstDay = new Map<string, number>();
+  const days = new Map<string, Set<number>>();
   for (const [day, ids] of Object.entries(history)) {
     const t = dayKeyToTime(day);
     if (t === null) continue;
     for (const id of ids) {
-      const prev = firstDay.get(id);
-      if (prev === undefined || t < prev) firstDay.set(id, t);
+      if (!days.has(id)) days.set(id, new Set());
+      days.get(id)!.add(t);
     }
   }
+  const firstDay = new Map<string, number>([...days].map(([id, set]) => [id, Math.min(...set)]));
   const ids = new Set([...Object.keys(cards).filter(id => (cards[id]?.reps ?? 0) > 0), ...firstDay.keys()]);
   const rows: LearningHistoryRow[] = [];
   for (const id of ids) {
     const s = cards[id];
     const reps = s?.reps ?? 0;
     const first = s?.firstReviewedAt ?? firstDay.get(id) ?? s?.lastReviewedAt ?? null;
+    // 날짜별 기록이 비었거나(옛 기기) 일부만 남았어도 처음 · 마지막 학습한 날은 이력에 넣는다.
+    const studied = new Set(days.get(id) ?? []);
+    if (first !== null) studied.add(kstMidnight(first));
+    if (s?.lastReviewedAt) studied.add(kstMidnight(s.lastReviewedAt));
+    const studyDays = [...studied].sort((a, b) => a - b);
     rows.push({
+      studyDays,
       cardId: id,
       title: titleOf(id) ?? missingTitle,
       firstStudiedAt: first,
-      reviewCount: Math.max(0, reps - 1),
+      // 같은 날 두 번 본 복습도 센다(평가 횟수). 기기 상태가 덜 넘어왔으면 기록된 학습 날 수로 바닥을 둔다.
+      reviewCount: Math.max(0, reps - 1, (days.get(id)?.size ?? 0) - 1),
       lastStudiedAt: s?.lastReviewedAt ?? first,
       nextReviewAt: nextReview(s, reps, first),
     });

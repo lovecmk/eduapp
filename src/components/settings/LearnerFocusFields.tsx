@@ -13,7 +13,8 @@ import { INDUSTRY_OPTIONS, WEAK_AREA_OPTIONS, WEAK_AREA_PREVIEW, industryLabel }
  * 중분류가 지식의 기본 축이므로 취약 분야를 업종보다 먼저 둔다. 둘 다 고르지 않아도 학습할 수 있다.
  * 희망 업종은 추천 · 보조 가중치일 뿐 업종 수강신청을 만들지 않는다 — 업종을 중점 학습하려면 MY › 수강신청.
  */
-export function LearnerFocusFields() {
+/** onboarding: 시작하기 단계 — 다른 화면으로 나가는 수강신청 링크와 요약 상자를 숨긴다. */
+export function LearnerFocusFields({ onboarding = false }: { onboarding?: boolean } = {}) {
   const { theme, fontScale } = useTheme(); const c = theme.colors;
   const router = useRouter();
   const { weakAreas, industries, toggleLearnerFocus, job, experience } = useSettingsStore();
@@ -60,13 +61,13 @@ export function LearnerFocusFields() {
         </Pressable>;
       })}
     </View>
-    <Pressable accessibilityRole="link" onPress={() => router.push(ROUTES.enrollment as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12 }}>
+    {!onboarding && <Pressable accessibilityRole="link" onPress={() => router.push(ROUTES.enrollment as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12 }}>
       <Ionicons name="school-outline" size={15} color={c.primary} />
       <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 * fontScale }}>업종별 학습 · 코스학습 수강신청하기</Text>
       <Ionicons name="chevron-forward" size={14} color={c.primary} />
-    </Pressable>
+    </Pressable>}
 
-    <View style={{ marginTop: 20, padding: 14, borderRadius: 12, backgroundColor: c.surfaceAlt }}>
+    {!onboarding && <View style={{ marginTop: 20, padding: 14, borderRadius: 12, backgroundColor: c.surfaceAlt }}>
       <Text style={{ color: c.textPrimary, fontWeight: '700', fontSize: 15 * fontScale }}>나의 맞춤 학습 정보</Text>
       {([
         ['직무 및 경력', [job, experience].filter(Boolean).join(' · ') || '미입력'],
@@ -76,6 +77,6 @@ export function LearnerFocusFields() {
         <Text style={{ color: c.textSecondary, fontSize: 12 * fontScale }}>{k}</Text>
         <Text style={{ color: c.textPrimary, fontWeight: '600', marginTop: 2 }}>{v}</Text>
       </View>)}
-    </View>
+    </View>}
   </View>;
 }

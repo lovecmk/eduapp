@@ -3,6 +3,7 @@ export const ROUTES = {
   signup: '/(auth)/signup',
   findPw: '/(auth)/find-pw',
   factionSelect: '/faction-select',
+  learningProfile: '/learning-profile',
   home: '/(tabs)',
   cards: '/(tabs)/cards',
   review: '/(tabs)/review',

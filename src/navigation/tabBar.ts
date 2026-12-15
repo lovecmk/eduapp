@@ -1,7 +1,7 @@
 /** Tabs stay available throughout the signed-in app, beneath modal overlays. */
 export function showAppTabBar(segments: readonly string[], signedIn: boolean): boolean {
   const first = segments[0];
-  return signedIn && !!first && !['(auth)', 'faction-select', 'index', '+not-found'].includes(first);
+  return signedIn && !!first && !['(auth)', 'faction-select', 'learning-profile', 'index', '+not-found'].includes(first);
 }
 
 export const APP_TABS = [

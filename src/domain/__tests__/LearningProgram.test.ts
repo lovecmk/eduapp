@@ -1,5 +1,5 @@
 import { formatSeconds, kstDate, moveWithinType, plannedSeconds, progressPercent, type Enrollment } from '../models/LearningProgram';
-import { buildLearningHistory, dayKeyToTime } from '../learningHistory';
+import { buildLearningHistory, dayKeyToTime, filterHistory, historyStatus } from '../learningHistory';
 import { parseProgramOverview } from '../../data/repositories/LearningProgramRepository';
 import { DailyAssignmentRepository } from '../../data/repositories/DailyAssignmentRepository';
 
@@ -88,6 +88,26 @@ describe('학습이력', () => {
     expect(rows[0].firstStudiedAt).toBe(dayKeyToTime('2026-10-30'));
     expect(rows[0].reviewCount).toBe(0);
     expect(rows[1].nextReviewAt).toBe(t('2026-12-10T15:00:00Z')); // 두 번 이상 본 카드는 기기 예정 그대로
+  });
+  it('카드별 날짜 기록 — 처음 학습한 날과 복습한 날을 오래된 순으로, 묶음(복습할 때 · 복습 완료)으로 거른다', () => {
+    const t = (iso: string) => Date.parse(iso);
+    const now = t('2026-12-15T03:00:00Z');
+    const rows = buildLearningHistory(
+      {
+        a: { box: 2, dueAt: t('2026-12-14T15:00:00Z'), reps: 3, lapses: 0, lastGrade: 'good', lastReviewedAt: t('2026-12-08T01:00:00Z') },
+        b: { box: 4, dueAt: t('2126-12-01T00:00:00Z'), reps: 2, lapses: 0, lastGrade: 'good', lastReviewedAt: t('2026-12-07T01:00:00Z') },
+      },
+      { '2026-11-1': ['a'], '2026-11-6': ['a', 'b'], '2026-11-8': ['a'], '2026-11-2': ['b'] }, // 월은 0부터 — 12월
+      () => '카드',
+    );
+    const a = rows.find(r => r.cardId === 'a')!;
+    expect(a.studyDays).toEqual([dayKeyToTime('2026-11-1'), dayKeyToTime('2026-11-6'), dayKeyToTime('2026-11-8')]);
+    expect(a.reviewCount).toBe(2);
+    expect(historyStatus(a, now)).toBe('due');
+    expect(historyStatus(rows.find(r => r.cardId === 'b')!, now)).toBe('done');
+    expect(filterHistory(rows, 'due', now).map(r => r.cardId)).toEqual(['a']);
+    expect(filterHistory(rows, 'done', now).map(r => r.cardId)).toEqual(['b']);
+    expect(filterHistory(rows, 'all', now)).toHaveLength(2);
   });
   it('처음 한 번 본 카드의 다음 복습은 첫 학습일로부터 5일보다 이르지 않다(서버와 같은 바닥)', () => {
     const at = Date.parse('2026-12-01T01:00:00Z'); // KST 12/1 10시

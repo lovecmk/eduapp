@@ -11,10 +11,10 @@ export function LearnerProfileFields({ job, experience, interests, onJob, onExpe
   const { theme, fontScale } = useTheme(); const c = theme.colors;
   const style = { color: c.textPrimary, borderColor: c.border, borderWidth: 1, borderRadius: 10, padding: 12, marginTop: 8 };
   return <View style={{ marginVertical: 16 }}>
-    <Text style={{ color: c.textPrimary, fontSize: 16 * fontScale, fontWeight: '700' }}>맞춤 학습 기본정보 (선택)</Text>
-    <Text style={{ color: c.textSecondary, marginTop: 8 }}>직무에 필요한 지식과 부족한 분야, 새로운 분야를 함께 추천합니다.</Text>
-    {companyJob ? <Text style={{ color: c.textSecondary, marginTop: 12 }}>직무: {companyJob} · 회사 계정 정보 사용</Text> : <><Text style={{ color: c.textPrimary, marginTop: 12 }}>직무</Text><TextInput accessibilityLabel="직무" value={job} onChangeText={onJob} maxLength={120} placeholder="예: 안전점검" placeholderTextColor={c.textSecondary} style={style} /></>}
-    <Text style={{ color: c.textPrimary, marginTop: 12 }}>경력</Text>
+    <Text style={{ color: c.textPrimary, fontSize: 16 * fontScale, fontWeight: '700' }}>맞춤 학습 기본정보</Text>
+    <Text style={{ color: c.textSecondary, marginTop: 8 }}>직무에 맞는 지식과 알맞은 난이도의 학습을 추천합니다. 직무와 경력은 꼭 필요해요.</Text>
+    {companyJob ? <Text style={{ color: c.textSecondary, marginTop: 12 }}>직무: {companyJob} · 회사 계정 정보 사용</Text> : <><Text style={{ color: c.textPrimary, marginTop: 12 }}>직무 <Text style={{ color: c.primary, fontSize: 12 * fontScale }}>필수</Text></Text><TextInput accessibilityLabel="직무 (필수)" value={job} onChangeText={onJob} maxLength={120} placeholder="예: 안전점검" placeholderTextColor={c.textSecondary} style={style} /></>}
+    <Text style={{ color: c.textPrimary, marginTop: 12 }}>경력 <Text style={{ color: c.primary, fontSize: 12 * fontScale }}>필수</Text></Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
       {EXPERIENCE_OPTIONS.map(({ value, title }) => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === experience }} onPress={() => onExperience(value)} style={{ padding: 10, borderRadius: 10, backgroundColor: value === experience ? c.primary + '22' : c.surfaceAlt }}><Text style={{ color: value === experience ? c.primary : c.textPrimary }}>{title}</Text></Pressable>)}
     </View>

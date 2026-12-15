@@ -13,9 +13,9 @@ const mockGet = jest.fn(), mockSet = jest.fn(), mockBack = jest.fn();
 jest.mock('../../data/repositories', () => ({ factionRepository: { get: () => mockGet(), set: (...args: unknown[]) => mockSet(...args) } }));
 jest.mock('../../store/authStore', () => ({ useAuthStore: (selector: (state: unknown) => unknown) => selector({ user: { id: 'restore-user' } }) }));
 jest.mock('../useGoBack', () => ({ useGoBack: () => mockBack }));
-jest.mock('../../components/settings/ExperienceStep', () => ({ ExperienceStep: ({ onContinue }: { onContinue: () => void }) => {
+jest.mock('../../components/settings/LearningProfileFlow', () => ({ LearningProfileFlow: ({ onDone }: { onDone: () => void }) => {
   const { Text } = require('react-native');
-  return <Text onPress={onContinue}>경력 선택 계속</Text>;
+  return <Text onPress={onDone}>경력 선택 계속</Text>;
 } }));
 
 function RestoreScreen() { useFactionSync(); return <ThemeProvider><FactionSelectScreen /></ThemeProvider>; }

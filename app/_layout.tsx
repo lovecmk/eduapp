@@ -154,6 +154,8 @@ function RootContent() {
         <Stack.Screen name="(auth)" options={{ animation: 'fade', animationDuration: 280 }} />
         {/* 회원가입 직후 진영 선택 — 뒤로가기로 되돌아가지 않도록 페이드로 진입. */}
         <Stack.Screen name="faction-select" options={{ animation: 'fade', animationDuration: 280 }} />
+        {/* 진영은 있는데 직무 · 경력이 빈 계정의 최초 학습 프로필(요구사항 v1.1 §2) — 홈이 한 번 연다. */}
+        <Stack.Screen name="learning-profile" options={{ animation: 'fade', animationDuration: 280, gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" options={{ animation: 'fade', animationDuration: 280 }} />
         <Stack.Screen name="contents" />
         <Stack.Screen name="content/[id]" />

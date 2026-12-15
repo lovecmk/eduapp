@@ -32,7 +32,7 @@ export function DailyWelcomeGate({ enabled }: { enabled: boolean }) {
     update(); return () => unsub.forEach(fn => fn());
   }, []);
   const unlocked = Platform.OS === 'web' || !biometric || !needsUnlock;
-  if (!enabled || !userId || !faction || !hydrated || !unlocked || !progress.settled || progress.userId !== userId || /login|signup|faction-select|find-pw/.test(pathname)) return null;
+  if (!enabled || !userId || !faction || !hydrated || !unlocked || !progress.settled || progress.userId !== userId || /login|signup|faction-select|learning-profile|find-pw/.test(pathname)) return null;
   return <DailyLearningWelcome key={userId} userId={userId} />;
 }
 
