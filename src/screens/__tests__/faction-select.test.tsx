@@ -53,11 +53,16 @@ function renderAt(scale: FontScale, showFaction = true) {
       </ThemeProvider>
     </SafeAreaProvider>,
   );
-  if (showFaction) {
-    fireEvent.press(screen.getByRole('radio', { name: EXPERIENCE_OPTIONS[0].title }));
-    fireEvent.press(screen.getByRole('button', { name: '다음 · 진영 선택' }));
-  }
+  if (showFaction) passProfile();
   return result;
+}
+
+/** 시작하기 1 · 2 단계(직무 · 경력 → 취약 분야 · 업종)를 지나 3 단계 진영 선택까지 간다. */
+function passProfile(option = EXPERIENCE_OPTIONS[0]) {
+  if (!useSettingsStore.getState().job) fireEvent.changeText(screen.getByLabelText('직무 (필수)'), '안전점검');
+  fireEvent.press(screen.getByRole('radio', { name: option.title }));
+  fireEvent.press(screen.getByText('다음 · 맞춤 학습'));
+  fireEvent.press(screen.getByText(/다음 · 진영 선택$/));
 }
 
 describe('진영 선택 — 글자 크기 설정 반영', () => {
@@ -97,29 +102,32 @@ describe('진영 선택 — 글자 크기 설정 반영', () => {
   });
 });
 
-describe('경력 확인 후 진영 선택', () => {
-  beforeEach(() => useSettingsStore.setState({ experience: '', job: '안전점검', interests: ['전기시설'], accountUpdatedAt: 0 }));
-  afterEach(() => { screen.unmount(); useSettingsStore.setState({ experience: '', fontScale: 'medium' }); });
+describe('학습 프로필 확인 후 진영 선택', () => {
+  beforeEach(() => useSettingsStore.setState({ experience: '', job: '안전점검', interests: ['전기시설'], weakAreas: [], industries: [], accountUpdatedAt: 0 }));
+  afterEach(() => { screen.unmount(); useSettingsStore.setState({ experience: '', job: '', fontScale: 'medium' }); });
 
-  it('먼저 네 경력 구간을 표시하고, 선택 전에는 다음 단계로 진행할 수 없다', () => {
+  it('먼저 직무 · 경력(1 / 3)을 묻고, 경력을 고르기 전에는 다음 단계로 진행할 수 없다', () => {
     renderAt('medium', false);
-    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(screen.getByText('시작하기 · 1 / 3')).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(EXPERIENCE_OPTIONS.length);
     expect(screen.queryByText('진영을 선택하세요')).toBeNull();
-    expect(screen.getByRole('button', { name: '다음 · 진영 선택', disabled: true })).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: '다음 · 진영 선택' }));
-    expect(screen.getByText('경력을 알려주세요')).toBeTruthy();
+    fireEvent.press(screen.getByText('다음 · 맞춤 학습'));
+    expect(screen.getByText('직무와 경력을 알려주세요')).toBeTruthy();
+    expect(screen.queryByText('무엇을 먼저 보완할까요?')).toBeNull();
   });
 
-  it.each(EXPERIENCE_OPTIONS)('$value 선택을 계정 설정에 저장하고 직무·관심분야를 보존한다', option => {
+  it.each(EXPERIENCE_OPTIONS)('$value 선택을 계정 설정에 저장하고 직무 · 관심분야를 보존한다', option => {
     renderAt('medium', false);
     fireEvent.press(screen.getByRole('radio', { name: option.title }));
-    // Choosing an option is a preview until the user continues.
+    // 고르는 것만으로는 저장하지 않는다 — 다음으로 넘어갈 때 저장한다.
     expect(useSettingsStore.getState().experience).toBe('');
-    fireEvent.press(screen.getByRole('button', { name: '다음 · 진영 선택' }));
+    fireEvent.press(screen.getByText('다음 · 맞춤 학습'));
+    expect(screen.getByText(/시작하기 · 2 \/ 3/)).toBeTruthy();
+    fireEvent.press(screen.getByText('건너뛰고 다음 · 진영 선택'));
     expect(screen.getByText('진영을 선택하세요')).toBeTruthy();
     expect(useSettingsStore.getState()).toMatchObject({ experience: option.value, job: '안전점검', interests: ['전기시설'] });
     expect(useSettingsStore.getState().accountUpdatedAt).toBeGreaterThan(0);
-    fireEvent.press(screen.getByText('시작하기 · 2 / 2 · 경력 다시 선택'));
+    fireEvent.press(screen.getByText('시작하기 · 3 / 3 · 학습 프로필 다시 선택'));
     expect(screen.getByRole('radio', { name: option.title }).props.accessibilityState.checked).toBe(true);
   });
 
@@ -127,7 +135,8 @@ describe('경력 확인 후 진영 선택', () => {
     useSettingsStore.setState({ experience: '5년 이상' });
     renderAt('medium', false);
     expect(screen.getByText(/기존 선택: 5년 이상/)).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: '다음 · 진영 선택' }));
+    fireEvent.press(screen.getByText('다음 · 맞춤 학습'));
+    fireEvent.press(screen.getByText('건너뛰고 다음 · 진영 선택'));
     expect(useSettingsStore.getState().experience).toBe('5년 이상');
     expect(screen.getByText('진영을 선택하세요')).toBeTruthy();
   });
@@ -138,15 +147,15 @@ describe('경력 확인 후 진영 선택', () => {
     expect(screen.getByRole('radio', { name: EXPERIENCE_OPTIONS[1].title }).props.accessibilityState.checked).toBe(true);
     fireEvent.press(screen.getByRole('radio', { name: EXPERIENCE_OPTIONS[2].title }));
     act(() => useSettingsStore.setState({ experience: EXPERIENCE_OPTIONS[0].value }));
-    fireEvent.press(screen.getByRole('button', { name: '다음 · 진영 선택' }));
+    fireEvent.press(screen.getByText('다음 · 맞춤 학습'));
     expect(useSettingsStore.getState().experience).toBe(EXPERIENCE_OPTIONS[2].value);
   });
 
-  it('경력 화면도 설정된 글자 크기를 적용한다', () => {
+  it('직무 · 경력 화면도 설정된 글자 크기를 적용한다', () => {
     renderAt('medium', false);
-    const base = fontSizeOf('경력을 알려주세요')!;
+    const base = fontSizeOf('직무와 경력을 알려주세요')!;
     screen.unmount();
     renderAt('xlarge', false);
-    expect(fontSizeOf('경력을 알려주세요')).toBeCloseTo(base * FONT_SCALE_FACTOR.xlarge / FONT_SCALE_FACTOR.medium, 5);
+    expect(fontSizeOf('직무와 경력을 알려주세요')).toBeCloseTo(base * FONT_SCALE_FACTOR.xlarge / FONT_SCALE_FACTOR.medium, 5);
   });
 });
