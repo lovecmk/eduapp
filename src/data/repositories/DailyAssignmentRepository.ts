@@ -87,7 +87,9 @@ export class DailyAssignmentRepository implements IDailyAssignmentRepository {
     // Older servers and cached decks may still put reviews first. Keep each group's order.
     cards.sort((a, b) => Number(a.kind === 'review') - Number(b.kind === 'review'));
     // Install policy only after the entire deck has passed validation.
-    setPersonalReviewPolicy(dto.personalized === true && dto.review_policy ? dto.review_policy : null);
+    // 개인화 엔진 대상자가 수강신청 편성을 받는 날에도 서버는 실제 복습 주기를 함께 보낸다(personalized 는 false).
+    // 값이 없거나 범위를 벗어나면 기본(첫 복습 5일 · 다시 3일)으로 돌아간다 — setPersonalReviewPolicy 가 검사한다.
+    setPersonalReviewPolicy(dto.review_policy ?? null);
     return {
       learningDay: dto.learning_day,
       day: dto.day ?? dateKey(new Date()),

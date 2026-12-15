@@ -16,12 +16,18 @@ import { useFactionStore } from '../../store/factionStore';
 import { useSrsStore } from '../../store/srsStore';
 import { useProgressStatusStore } from '../../store/progressStatusStore';
 import { logger } from '../../utils/logger';
+import { isRestored, useAccountRestoreStore } from '../../store/accountRestoreStore';
+import { holdDailyWelcome } from '../../domain/learnerProfile';
 
 export function DailyWelcomeGate({ enabled }: { enabled: boolean }) {
   const userId = useAuthStore(s => s.user?.id);
   const needsUnlock = useAuthStore(s => s.needsUnlock);
   const biometric = useSettingsStore(s => s.biometricLoginEnabled);
   const faction = useFactionStore(s => s.faction);
+  const companyJob = useAuthStore(s => s.user?.jobTitle);
+  const job = useSettingsStore(s => s.job);
+  const experience = useSettingsStore(s => s.experience);
+  const settingsEntry = useAccountRestoreStore(s => s.entries.settings);
   const progress = useProgressStatusStore();
   const pathname = usePathname();
   const [hydrated, setHydrated] = useState(false);
@@ -32,7 +38,9 @@ export function DailyWelcomeGate({ enabled }: { enabled: boolean }) {
     update(); return () => unsub.forEach(fn => fn());
   }, []);
   const unlocked = Platform.OS === 'web' || !biometric || !needsUnlock;
-  if (!enabled || !userId || !faction || !hydrated || !unlocked || !progress.settled || progress.userId !== userId || /login|signup|faction-select|learning-profile|find-pw/.test(pathname)) return null;
+  // 최초 학습 프로필(직무 · 경력)을 먼저 받는다 — 그 화면이 열리면서 팝업이 사라지지 않게 한다.
+  const profilePending = holdDailyWelcome({ settingsRestored: isRestored(settingsEntry, userId), settingsFailed: settingsEntry?.userId === userId && settingsEntry?.status === 'error', job, experience, companyJob });
+  if (!enabled || profilePending || !userId || !faction || !hydrated || !unlocked || !progress.settled || progress.userId !== userId || /login|signup|faction-select|learning-profile|find-pw/.test(pathname)) return null;
   return <DailyLearningWelcome key={userId} userId={userId} />;
 }
 

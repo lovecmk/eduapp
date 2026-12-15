@@ -1,4 +1,4 @@
-import { basicsComplete, basicsHint, missingBasics, shouldPromptLearningProfile } from '../learnerProfile';
+import { basicsComplete, basicsHint, holdDailyWelcome, missingBasics, shouldPromptLearningProfile } from '../learnerProfile';
 
 describe('학습 프로필 기본정보(직무 · 경력 필수)', () => {
   it('직무 · 경력 둘 다 있어야 완료다', () => {
@@ -37,5 +37,17 @@ describe('최초 학습 프로필 안내', () => {
     expect(shouldPromptLearningProfile({ ...base, faction: null })).toBe(false);
     expect(shouldPromptLearningProfile({ ...base, alreadyPrompted: true })).toBe(false);
     expect(shouldPromptLearningProfile({ ...base, userId: undefined })).toBe(false);
+  });
+});
+
+describe('오늘의 학습 팝업 미루기', () => {
+  const done = { job: '점검', experience: '3년 미만' };
+  it('설정 복원 중이거나 직무 · 경력이 비었으면 미룬다', () => {
+    expect(holdDailyWelcome({ settingsRestored: false, settingsFailed: false, ...done })).toBe(true);
+    expect(holdDailyWelcome({ settingsRestored: true, settingsFailed: false, job: '', experience: '' })).toBe(true);
+  });
+  it('채웠거나 설정 복원이 실패했으면 띄운다', () => {
+    expect(holdDailyWelcome({ settingsRestored: true, settingsFailed: false, ...done })).toBe(false);
+    expect(holdDailyWelcome({ settingsRestored: false, settingsFailed: true, job: '', experience: '' })).toBe(false);
   });
 });

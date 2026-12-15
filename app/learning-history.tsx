@@ -22,7 +22,7 @@ function day(t: number | null): string {
 function nextLabel(row: LearningHistoryRow, now: number): string {
   const status = historyStatus(row, now);
   if (status === 'none') return '-';
-  if (status === 'done') return '완료';
+  if (status === 'done') return '학습 완료';
   if (status === 'due') return '복습할 때예요';
   return day(row.nextReviewAt);
 }
@@ -30,7 +30,8 @@ function nextLabel(row: LearningHistoryRow, now: number): string {
 const FILTERS: { key: HistoryFilter; label: string }[] = [
   { key: 'all', label: '전체' },
   { key: 'due', label: '복습할 때' },
-  { key: 'done', label: '복습 완료' },
+  // '이해했어요'로 더 복습하지 않는 카드 — 처음 학습에서 바로 이해한 카드(복습 0회)도 들어간다.
+  { key: 'done', label: '학습 완료' },
 ];
 
 /**
@@ -92,7 +93,7 @@ export default function LearningHistoryScreen() {
               </View>
             ))}
             {item.reviewCount > item.studyDays.length - 1 ? (
-              <Text style={{ color: c.textSecondary, fontSize: 12 * fs, fontFamily: fontBody, marginTop: 4 }}>같은 날 여러 번 복습한 기록은 한 줄로 보여요.</Text>
+              <Text style={{ color: c.textSecondary, fontSize: 12 * fs, fontFamily: fontBody, marginTop: 4 }}>같은 날 여러 번 복습했거나 날짜 기록이 남지 않은 예전 학습은 목록에 따로 보이지 않아요.</Text>
             ) : null}
           </View>
         ) : null}
@@ -126,7 +127,7 @@ export default function LearningHistoryScreen() {
         </View> : null}
         ListEmptyComponent={<View style={{ alignItems: 'center', paddingVertical: 60 }}>
           <Ionicons name="time-outline" size={30} color={c.textSecondary} />
-          <Text style={{ color: c.textSecondary, fontSize: 13 * fs, marginTop: 8, fontFamily: fontBody }}>{rows.length === 0 ? '아직 학습한 카드가 없어요' : filter === 'due' ? '지금 복습할 카드가 없어요' : '복습을 마친 카드가 없어요'}</Text>
+          <Text style={{ color: c.textSecondary, fontSize: 13 * fs, marginTop: 8, fontFamily: fontBody }}>{rows.length === 0 ? '아직 학습한 카드가 없어요' : filter === 'due' ? '지금 복습할 카드가 없어요' : '학습을 마친 카드가 없어요'}</Text>
         </View>}
       />
     </View>

@@ -32,6 +32,16 @@ export function basicsHint(p: ProfileBasics): string {
   return '';
 }
 
+/**
+ * 오늘의 학습 시작 팝업을 잠시 미룰지 — 최초 학습 프로필 화면이 곧 열릴 수 있는 동안(설정 복원 중이거나
+ * 직무 · 경력이 비어 있음)에는 팝업을 띄우지 않는다. 띄웠다가 화면 전환으로 사라지면 그날 팝업을 잃는다.
+ * 설정 복원이 실패했으면 학습 프로필도 묻지 않으므로 미루지 않는다.
+ */
+export function holdDailyWelcome(input: { settingsRestored: boolean; settingsFailed: boolean } & ProfileBasics): boolean {
+  if (input.settingsFailed) return false;
+  return !input.settingsRestored || !basicsComplete(input);
+}
+
 /** 홈이 최초 학습 프로필 화면을 열지 — useLearningProfilePrompt 가 쓴다. */
 export function shouldPromptLearningProfile(input: {
   userId?: string;

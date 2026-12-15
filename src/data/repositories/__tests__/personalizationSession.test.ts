@@ -23,3 +23,12 @@ it('응답 객체를 이후 변경해도 설치된 정책은 바뀌지 않는다
   const previous = initialState(); const next = { ...schedule(previous, 'again'), lastReviewedAt: Date.parse('2026-10-01T15:01:00Z') };
   expect(new Date(applyPersonalReviewPolicy(previous, next, 'again').dueAt).toISOString()).toBe('2026-10-06T15:00:00.000Z');
 });
+it('엔진 대상자의 수강신청 편성(personalized=false)도 서버가 보낸 복습 주기를 쓰고, 없으면 기본으로 돌아간다', async () => {
+  const hint = () => require('../../network/personalReviewPolicy').personalReviewHint(initialState(), 'again');
+  (apiClient.get as jest.Mock).mockResolvedValueOnce({ cards: [], personalized: false, review_policy: { first_days: 7, repeat_days: 4 } });
+  await new DailyAssignmentRepository().get();
+  expect(hint()).toBe('7일 후 복습');
+  (apiClient.get as jest.Mock).mockResolvedValueOnce({ cards: [] });
+  await new DailyAssignmentRepository().get();
+  expect(hint()).toBe('5일 후 복습');
+});

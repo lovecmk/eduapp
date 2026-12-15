@@ -22,7 +22,7 @@ export interface LearningHistoryRow {
   studyDays: number[];
 }
 
-/** 이력 화면의 묶음 — 전체, 복습할 때가 된 카드, 복습을 마친 카드(이해했어요). */
+/** 이력 화면의 묶음 — 전체, 복습할 때가 된 카드, 더 복습하지 않는 카드(이해했어요 — 학습 완료). */
 export type HistoryFilter = 'all' | 'due' | 'done';
 
 export function historyStatus(row: LearningHistoryRow, now = Date.now()): 'due' | 'done' | 'scheduled' | 'none' {
