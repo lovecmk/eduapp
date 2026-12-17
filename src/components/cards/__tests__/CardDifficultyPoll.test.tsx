@@ -61,3 +61,14 @@ it('난이도 기록은 한 칸이다(처음 선택한 답변 · 체감 난이�
   const view = render(<CardDifficultyPoll cardId="a" />);
   expect(view.getAllByRole('header').map((h) => h.props.children)).toEqual(['처음 고른 난이도']);
 });
+
+it.each([
+  ['good', 1, "예전 화면에서 '알고 있어요'를 고른 기록이에요(지금의 쉬워요). 변경할 수 없어요."],
+  ['again', 1, "예전 화면에서 '다음에 한번 더'를 고른 기록이에요(지금의 어려워요). 변경할 수 없어요."],
+  ['again', Date.parse('2026-12-18T09:00:00+09:00'), '처음 고른 기록이에요. 변경할 수 없어요.'],
+] as const)('예전 버튼으로 고른 첫 기록(%s)은 원래 고른 말을 함께 알려 준다', (firstGrade, at, note) => {
+  poll.mockReturnValue({ mine: null, counts: null, loaded: true });
+  useSrsStore.setState({ cards: { a: { ...initialState(1), reps: 2, firstGrade, firstReviewedAt: at, lastGrade: 'hard', lastReviewedAt: at + 1 } } });
+  const view = render(<CardDifficultyPoll cardId="a" />);
+  expect(view.getByTestId('first-review-choice').props.children).toBe(note);
+});

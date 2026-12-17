@@ -37,7 +37,8 @@ through `personalReviewPolicy`. Keep the immutable first decision separate from 
 preserve it when merging newer server schedules. Never infer the first decision from a multi-review last grade.
 Review detail is read-only for difficulty. Below the back face the order is field tips (`CardTips`) →
 one disabled "처음 고른 난이도" row (`CardDifficultyPoll`) that highlights only the immutable first decision,
-mapping legacy grades through `ratingOfGrade` (good → 쉬워요), never the latest grade.
+mapping legacy grades through `ratingOfGrade` (good → 쉬워요), never the latest grade. First decisions
+made on the old two-button screen also name the original button in the note (`legacyChoiceLabel`).
 Never grade or vote from that screen. Actual learning flow retains its SRS scheduling.
 `total_learned` currently counts MASTERED cards, so UI labels must describe current completion,
 not lifetime learning attempts. Run `npm run test:card-ui -- <web-export>` for these flows.

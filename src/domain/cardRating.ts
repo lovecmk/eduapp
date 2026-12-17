@@ -57,3 +57,17 @@ export function ratingOfGrade(grade: Grade | null | undefined): CardRating | nul
       return null;
   }
 }
+
+/** 뒷면 버튼 3개(1.13.115)를 공개한 때. 그 전의 첫 기록은 예전 버튼(다음에 한번 더 · 알고 있어요)에서 왔다. */
+export const THREE_BUTTON_SINCE = Date.parse('2026-12-17T14:00:00+09:00');
+
+/**
+ * 예전 화면에서 고른 첫 기록이면 그때 버튼 이름을 돌려준다. 새 버튼 이름만 보여 주면 학습자가 고르지 않은
+ * 말(어려워요 · 쉬워요)로 기록이 바뀌어 보이므로, 복습 상세가 원래 고른 말을 함께 알려 준다.
+ * 예전 화면은 again · good 만 만들었다. good 은 지금 버튼에 없으니 언제나 예전 기록이다.
+ */
+export function legacyChoiceLabel(grade: Grade | null | undefined, at: number | null | undefined): string | null {
+  if (grade === 'good') return '알고 있어요';
+  if (grade === 'again' && at != null && at < THREE_BUTTON_SINCE) return '다음에 한번 더';
+  return null;
+}

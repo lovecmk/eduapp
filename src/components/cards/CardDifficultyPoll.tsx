@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontDisplay, fontBody, fontMono } from '../../theme/tokens';
-import { CARD_RATINGS, ratingOfGrade, type CardRating } from '../../domain/cardRating';
+import { CARD_RATINGS, legacyChoiceLabel, ratingOf, ratingOfGrade, type CardRating } from '../../domain/cardRating';
 import { useDifficultyPoll } from '../../hooks/useDifficultyPoll';
 import { firstDecision, useSrsStore } from '../../store/srsStore';
 import { SectionTitle } from '../ui/SectionTitle';
@@ -27,6 +27,7 @@ export function CardDifficultyPoll({ cardId }: { cardId: string }) {
   const { counts: crowd, mine: myVote } = useDifficultyPoll(cardId);
   const first = firstDecision(useSrsStore(s => s.cards[cardId]));
   const picked = ratingOfGrade(first?.grade);
+  const legacy = legacyChoiceLabel(first?.grade, first?.at);
   const showCrowd = crowd !== null;
   const counts = crowd ?? { easy: 0, normal: 0, hard: 0 };
   const total = counts.easy + counts.normal + counts.hard;
@@ -57,6 +58,7 @@ export function CardDifficultyPoll({ cardId }: { cardId: string }) {
           <Ionicons name={first ? 'lock-closed' : 'information-circle-outline'} size={12} color={noteColor} />
           <Text testID="first-review-choice" style={{ color: c.textSecondary, fontSize: 11 * fs, lineHeight: 17 * fs, fontFamily: fontBody, flexShrink: 1 }}>
             {!first ? '이 카드의 처음 선택 기록을 확인할 수 없어요.'
+              : legacy && picked ? `예전 화면에서 '${legacy}'를 고른 기록이에요(지금의 ${ratingOf(picked).label}). 변경할 수 없어요.`
               : picked === 'easy' ? '쉬워요를 골라 복습 카드에서 빠졌어요. 변경할 수 없어요.'
               : '처음 고른 기록이에요. 변경할 수 없어요.'}
           </Text>
