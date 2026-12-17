@@ -59,7 +59,8 @@ export function ratingOfGrade(grade: Grade | null | undefined): CardRating | nul
 }
 
 /** 뒷면 버튼 3개(1.13.115)를 공개한 때. 그 전의 첫 기록은 예전 버튼(다음에 한번 더 · 알고 있어요)에서 왔다. */
-export const THREE_BUTTON_SINCE = Date.parse('2026-12-17T14:00:00+09:00');
+// 1.13.115 OTA 게시(13:38 KST) 직전 — 그 뒤에도 옛 판을 쓰는 기기의 '다음에 한번 더'는 구별할 수 없어 새 이름으로 본다.
+export const THREE_BUTTON_SINCE = Date.parse('2026-12-17T13:30:00+09:00');
 
 /**
  * 예전 화면에서 고른 첫 기록이면 그때 버튼 이름을 돌려준다. 새 버튼 이름만 보여 주면 학습자가 고르지 않은

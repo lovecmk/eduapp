@@ -1013,10 +1013,11 @@ function CardsContent() {
         return (
           <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={r.label} accessibilityHint={r.hint}
             onPress={() => rateCard(r.key)} disabled={exiting}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6, backgroundColor: color, borderRadius: 14, height: controlsHeight, boxShadow: `0 3px 8px ${color}3D` }}>
-            <Ionicons name={r.icon} size={17} color="#fff" />
+            style={{ flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 3, backgroundColor: color, borderRadius: 14, height: controlsHeight, boxShadow: `0 3px 8px ${color}3D` }}>
+            {/* 아이콘을 글자 위에 둬 글자가 단추 폭을 다 쓰게 한다 — 320px · 가장 큰 글씨에서도 '보통이에요'가 잘리지 않게(글씨는 16px 까지만 키운다) */}
+            <Ionicons name={r.icon} size={16} color="#fff" />
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-              style={{ flexShrink: 1, color: '#fff', fontSize: 14 * fs, fontWeight: '700', fontFamily: fontCute }}>{r.label}</Text>
+              style={{ maxWidth: '100%', color: '#fff', fontSize: Math.min(14 * fs, 16), lineHeight: Math.min(18 * fs, 20), fontWeight: '700', fontFamily: fontCute }}>{r.label}</Text>
           </Pressable>
         );
       })}

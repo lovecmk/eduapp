@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, TextInput } from 'react-native';
+import { BackHandler, View, Text, Pressable, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { EXPERIENCE_OPTIONS } from '../../constants/experience';
@@ -31,6 +31,13 @@ export function LearningProfileFlow({ stepOffset = 0, totalSteps = 2, finishLabe
   onDone: () => void;
 }) {
   const [step, setStep] = useState<'basics' | 'focus'>('basics');
+  // 둘째 단계(취약 분야 · 업종)에서 하드웨어 뒤로가기는 첫 단계로 돌아간다. 첫 단계(필수)는 화면이 막는다.
+  // 단계가 바뀐 뒤에 등록하므로 화면의 막는 핸들러보다 먼저 불린다(BackHandler 는 나중 것이 먼저).
+  useEffect(() => {
+    if (step !== 'focus') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setStep('basics'); return true; });
+    return () => sub.remove();
+  }, [step]);
   if (step === 'basics') return <ProfileBasicsStep label={`시작하기 · ${stepOffset + 1} / ${totalSteps}`} onContinue={() => setStep('focus')} />;
   return <FocusStep label={`시작하기 · ${stepOffset + 2} / ${totalSteps}`} finishLabel={finishLabel} onBack={() => setStep('basics')} onDone={onDone} />;
 }

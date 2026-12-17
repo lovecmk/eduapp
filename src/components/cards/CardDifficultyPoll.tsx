@@ -48,8 +48,8 @@ export function CardDifficultyPoll({ cardId }: { cardId: string }) {
                 accessibilityLabel={`${option.label}${active ? ' · 처음 선택' : ''}`}
                 accessibilityState={{ disabled: true, selected: active }}
                 style={[styles.recordedOpt, { backgroundColor: active ? color + '1A' : c.surfaceAlt, borderColor: active ? color : c.border }]}>
-                <Ionicons name={option.icon} size={18} color={active ? color : c.textSecondary} />
-                <Text style={{ color: active ? color : c.textSecondary, fontSize: 12 * fs, lineHeight: 19 * fs, fontFamily: fontDisplay, flexShrink: 1, textAlign: 'center' }}>{option.label}</Text>
+                <Ionicons name={option.icon} size={16} color={active ? color : c.textSecondary} />
+                <Text numberOfLines={1} style={{ maxWidth: '100%', color: active ? color : c.textSecondary, fontSize: Math.min(12 * fs, 14), lineHeight: Math.min(19 * fs, 20), fontFamily: fontDisplay, textAlign: 'center' }}>{option.label}</Text>
               </View>
             );
           })}
@@ -104,6 +104,7 @@ export function CardDifficultyPoll({ cardId }: { cardId: string }) {
 const styles = StyleSheet.create({
   card: { borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 14 },
   options: { flexDirection: 'row', gap: 8 },
-  recordedOpt: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12, borderWidth: 1.5 },
+  // 아이콘 위 · 글자 아래 — 320px · 가장 큰 글씨에서도 '보통이에요'가 테두리를 넘지 않게
+  recordedOpt: { flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52, paddingHorizontal: 4, paddingVertical: 6, borderRadius: 12, borderWidth: 1.5 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7 },
 });

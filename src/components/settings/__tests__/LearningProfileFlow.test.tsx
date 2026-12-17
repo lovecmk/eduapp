@@ -49,3 +49,25 @@ it('취약 분야를 고르면 버튼이 바로 시작하기가 되고, 회사 �
   expect(done).toHaveBeenCalledTimes(1);
   expect(useSettingsStore.getState().weakAreas).toEqual(['전기']);
 });
+
+it('둘째 단계에서 Android 뒤로가기는 첫 단계로 돌아간다', () => {
+  const { BackHandler } = require('react-native');
+  const handlers: Array<() => boolean> = [];
+  const spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((...args: unknown[]) => {
+    const fn = args[1] as () => boolean;
+    handlers.push(fn);
+    return { remove: () => { const i = handlers.indexOf(fn); if (i >= 0) handlers.splice(i, 1); } };
+  });
+  mockUser = { id: 'u', jobTitle: '소방설비 관리' };
+  const view = render(<LearningProfileFlow totalSteps={2} finishLabel="학습 시작하기" onDone={jest.fn()} />);
+  expect(handlers).toHaveLength(0); // 첫 단계(필수)는 화면이 막는다
+  fireEvent.press(view.getByLabelText('10년 이상'));
+  fireEvent.press(view.getByText('다음 · 맞춤 학습'));
+  expect(view.getByText('무엇을 먼저 보완할까요?')).toBeTruthy();
+  expect(handlers).toHaveLength(1);
+  const { act } = require('@testing-library/react-native');
+  act(() => { expect(handlers[handlers.length - 1]()).toBe(true); });
+  expect(view.getByText('시작하기 · 1 / 2')).toBeTruthy();
+  expect(handlers).toHaveLength(0);
+  spy.mockRestore();
+});

@@ -47,6 +47,8 @@ await context.route('**/*', async route => {
   let status = 200, body = {};
   if (path === '/auth/me') { status = mode === 'expired' ? 401 : 200; body = user; }
   else if (path === '/auth/refresh') { status = 401; body = { message: 'expired' }; }
+  // 학습 프로필 필수 항목(직무 · 경력)이 채워진 계정 — 최초 학습 프로필 화면으로 보내지 않는다.
+  else if (path === '/settings' && route.request().method() === 'GET') body = { job: '전기 안전관리', experience: '3년 미만' };
   else if (path === '/cards') { status = mode === 'error' ? 503 : 200; body = mode === 'one' ? deck : []; }
   else if (/^\/cards\/qa-card(?:-\d)?\/edit$/.test(path)) body = { ...deck.find(card => path.includes(card.id + '/edit')), status_cd: route.request().postDataJSON().status_cd };
   else if (path === '/learning/today') body = { cards: deck.map(card => ({ ...card, kind: 'NEW', done: false })), target_count: 3, done_count: 0, difficulty_cd: 'EASY' };
@@ -106,16 +108,17 @@ try {
     await page.screenshot({ path: resolve(out, i + '-320.png') });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: '카드 뒤집기', exact: true }).click(); await face(true);
-    await page.getByText('알고 있어요', { exact: true }).click();
-    await page.getByLabel('난이도 쉬움 — 바로 알았어요').click();
+    // 뒷면 난이도 버튼이 곧 채점이다(어려워요 · 보통이에요 · 쉬워요, 별도 팝업 없음).
+    await page.getByTestId('card-rating-buttons').getByRole('button', { name: i === 0 ? '어려워요' : '쉬워요', exact: true }).click();
     await page.waitForTimeout(500);
+    await expect(page.getByText('이 문제, 얼마나 어려웠나요?', { exact: true })).toHaveCount(0);
     checks.push({ format, grade: i === 0 ? 'incorrect' : 'correct', locked: true });
   }
   await face(false);
   await expect(page.getByText('3 / 3', { exact: true })).toBeVisible();
   await expect(front.getByText('정답 보기', { exact: true })).toHaveCount(0);
   for (const theme of ['light', 'dark']) for (const width of [320, 390]) {
-    await page.evaluate(theme => localStorage.setItem('app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
+    await page.evaluate(theme => localStorage.setItem('app-settings', JSON.stringify({ state: { job: '전기 안전관리', experience: '3년 미만', themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
     await go('/content/qa-card', width);
     await expect(page.getByRole('heading', { name: '앞면 · 질문', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: '뒷면 · 해설', exact: true })).toHaveCount(1);

@@ -46,6 +46,8 @@ await context.route('**/*', async route => {
   let status = 200, body = {};
   if (path === '/auth/me') { status = mode === 'expired' ? 401 : 200; body = user; }
   else if (path === '/me/faction') body = { faction_cd: mode === 'onboarding' ? null : 'frost' };
+  // 학습 프로필 필수 항목(직무 · 경력): 기존 학습자는 채워져 있고, 새 학습자(onboarding)는 비어 있다.
+  else if (path === '/settings' && route.request().method() === 'GET') body = mode === 'onboarding' ? { job: '', experience: '' } : { job: '전기 안전관리', experience: '3년 미만' };
   else if (path === '/auth/refresh') { status = 401; body = { message: 'expired' }; }
   else if (path === '/cards') { status = mode === 'error' ? 503 : 200; body = mode === 'review' ? [{ ...card, status_cd: 'LEARNING' }] : mode === 'one' ? [card] : []; }
   else if (path === '/learning/today') body = { cards: [], target_count: 0, done_count: 0, difficulty_cd: 'EASY' };
@@ -88,8 +90,8 @@ async function go(path, width = 390) {
   checks.push({ path, width, mode });
 }
 try {
-  for (const path of ['/', '/cards', '/review', '/community', '/saved', '/notifications', '/settings', '/contents', '/profile', '/legal', '/qna/not-found', '/support', '/admin', '/quiz-examples']) await go(path);
-  for (const path of ['/cards', '/review', '/community', '/settings', '/contents', '/quiz-examples']) await go(path, 320);
+  for (const path of ['/', '/cards', '/review', '/community', '/saved', '/notifications', '/settings', '/contents', '/profile', '/legal', '/qna/not-found', '/support', '/admin', '/quiz-examples', '/enrollment', '/my-courses', '/course/not-found']) await go(path);
+  for (const path of ['/cards', '/review', '/community', '/settings', '/contents', '/quiz-examples', '/enrollment', '/my-courses']) await go(path, 320);
   await go('/settings');
   await page.getByText('문제 유형 예시', { exact: true }).click();
   await page.waitForURL(/\/quiz-examples(?:\?|$)/);
@@ -165,27 +167,43 @@ try {
   await expect(page.getByText('조건을 확인했습니까?', { exact: false })).toBeVisible({ timeout: 15000 });
   const unexpectedWrites = requests.filter(r => r.method !== 'GET' && !['/collection/sync', '/progress/attendance', '/notifications/device', '/auth/logout', '/settings', '/me/faction'].includes(r.path));
   assert.equal(unexpectedWrites.length, 0, JSON.stringify(unexpectedWrites));
-  // A new learner confirms their experience before seeing faction choices.
+  // A new learner completes the required learning profile (job + experience) before seeing faction choices.
   // Exercise the actual persisted store and debounced settings repository too.
   mode = 'onboarding';
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('app-settings') ?? '{"state":{},"version":2}');
+    localStorage.setItem('app-settings', JSON.stringify({ ...saved, state: { ...saved.state, job: '', experience: '' } }));
+  });
   await page.addInitScript(() => localStorage.setItem('faction', JSON.stringify({ state: { faction: null }, version: 0 })));
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto(origin + '/eduapp/faction-select');
-  await expect(page.getByText('경력을 알려주세요', { exact: true })).toBeVisible();
+  await expect(page.getByText('직무와 경력을 알려주세요', { exact: true })).toBeVisible();
+  await expect(page.getByText('시작하기 · 1 / 3', { exact: true })).toBeVisible();
   await expect(page.getByRole('radio')).toHaveCount(4);
-  await expect(page.getByRole('button', { name: '다음 · 진영 선택', exact: true })).toBeDisabled();
+  const basicsNext = page.getByRole('button', { name: '다음 · 맞춤 학습', exact: true });
+  await expect(basicsNext).toBeDisabled();
+  await expect(page.getByText('직무와 경력을 입력해주세요', { exact: true })).toBeVisible();
   await expect(page.getByTestId('app-tab-bar')).toHaveCount(0);
-  assert(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), 'Experience overflow at 320px');
+  assert(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), 'Learning profile overflow at 320px');
   await page.getByRole('radio', { name: '7년 이상 ~ 10년 미만', exact: true }).click();
+  // 두 항목 모두 필수 — 경력만 고르면 아직 다음으로 갈 수 없다.
+  await expect(basicsNext).toBeDisabled();
+  await expect(page.getByText('직무를 입력해주세요', { exact: true })).toBeVisible();
+  await page.getByRole('textbox', { name: '직무 (필수)', exact: true }).fill('소방설비 관리');
+  await expect(basicsNext).toBeEnabled();
   await page.screenshot({ path: resolve(out, 'experience-onboarding-320.png'), fullPage: true });
-  await page.getByRole('button', { name: '다음 · 진영 선택', exact: true }).click();
+  await basicsNext.click();
+  await expect(page.getByText('무엇을 먼저 보완할까요?', { exact: true })).toBeVisible();
+  await expect.poll(() => settingsWrites.some(body => body.experience === '7~10년 미만' && body.job === '소방설비 관리'), { timeout: 10000 }).toBe(true);
+  await page.getByRole('button', { name: /다음 · 진영 선택$/ }).click();
   await expect(page.getByText('진영을 선택하세요', { exact: true })).toBeVisible();
-  await expect.poll(() => settingsWrites.some(body => body.experience === '7~10년 미만'), { timeout: 10000 }).toBe(true);
-  await page.getByRole('button', { name: '시작하기 · 2 / 2 · 경력 다시 선택', exact: true }).click();
+  await page.getByRole('button', { name: '시작하기 · 3 / 3 · 학습 프로필 다시 선택', exact: true }).click();
   await expect(page.getByRole('radio', { name: '7년 이상 ~ 10년 미만', checked: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: '직무 (필수)', exact: true })).toHaveValue('소방설비 관리');
   await page.reload();
   await expect(page.getByRole('radio', { name: '7년 이상 ~ 10년 미만', checked: true })).toBeVisible();
-  checks.push({ action: 'experience-before-faction-four-options-narrow-persist-settings-sync' });
+  await expect(page.getByRole('textbox', { name: '직무 (필수)', exact: true })).toHaveValue('소방설비 관리');
+  checks.push({ action: 'learning-profile-before-faction-job-and-experience-required-narrow-persist-settings-sync' });
   mode = 'expired'; await go('/settings');
   assert(await page.getByRole('button', { name: '로그인', exact: true }).count(), 'Expired session was resurrected');
   await page.getByRole('button', { name: '로그인', exact: true }).click();

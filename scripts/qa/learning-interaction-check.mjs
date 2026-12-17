@@ -42,10 +42,12 @@ await context.route('**/*', async route => {
     return route.continue();
   }
   const path = url.pathname.slice('/inner/api/v1'.length);
-  requests.push({ method: route.request().method(), path });
+  requests.push({ method: route.request().method(), path, body: route.request().postDataJSON?.() ?? null });
   let status = 200, body = {};
   if (path === '/auth/me') { status = mode === 'expired' ? 401 : 200; body = user; }
   else if (path === '/me/faction') body = { faction_cd: 'frost' };
+  // 학습 프로필 필수 항목(직무 · 경력)이 채워진 계정 — 최초 학습 프로필 화면으로 보내지 않는다.
+  else if (path === '/settings' && route.request().method() === 'GET') body = { job: '전기 안전관리', experience: '3년 미만' };
   else if (path === '/auth/refresh') { status = 401; body = { message: 'expired' }; }
   else if (path === '/cards') { status = mode === 'error' ? 503 : 200; body = mode === 'one' ? deck : []; }
   else if (/^\/cards\/qa-card(?:-\d)?\/edit$/.test(path)) body = { ...deck.find(card => path.includes(card.id + '/edit')), status_cd: route.request().postDataJSON().status_cd };
@@ -137,14 +139,17 @@ try {
   await face(false);
   checks.push({ case: 'rapid taps, back empty-space tap, image does not flip' });
 
-  for (let i = 0; i < 3; i++) {
+  // 뒷면 난이도 버튼 하나가 곧 채점이다(팝업 없음). 세 버튼을 한 번씩 눌러 카드마다 앞면으로 돌아오는지 본다.
+  for (const rating of ['어려워요', '보통이에요', '쉬워요']) {
     await face(false);
     await page.getByRole('button', { name: '카드 뒤집기', exact: true }).click();
+    await face(true);
+    await page.getByTestId('card-rating-buttons').getByRole('button', { name: rating, exact: true }).click();
     await page.waitForTimeout(450);
-    await page.getByText('알고 있어요', { exact: true }).click();
-    await page.getByLabel('난이도 쉬움 — 바로 알았어요').click();
-    await page.waitForTimeout(450);
+    assert.equal(await page.getByText('이 문제, 얼마나 어려웠나요?', { exact: true }).count(), 0, 'No difficulty popup after ' + rating);
   }
+  const grades = requests.filter(r => r.method === 'POST' && r.path === '/progress/grade').map(r => r.body?.grade);
+  assert.deepEqual(grades, ['again', 'hard', 'easy'], 'Rating buttons map to again/hard/easy grades');
   checks.push({ case: 'three-card allocation and flip reset between cards' });
   await page.getByText('학습 완료!', { exact: true }).waitFor();
   await page.getByText('복습하러 가기', { exact: true }).click();

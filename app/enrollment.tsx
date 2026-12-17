@@ -107,22 +107,28 @@ export default function EnrollmentScreen() {
               <Text style={{ ...body, marginTop: 8, textAlign: 'center' }}>지금 신청할 수 있는 코스가 없어요.{'\n'}새 코스가 열리면 여기에 표시됩니다.</Text>
             </View> : data.courses.map((co) => {
               const done = co.cardCount > 0 && co.learned >= co.cardCount;
-              return <Pressable key={co.id} testID={`enrollment-course-${co.id}`} accessibilityRole="button" accessibilityHint="코스 상세를 열어요"
-                onPress={() => router.push(ROUTES.course(co.id) as never)} style={({ pressed }) => [card, pressed && { opacity: 0.85 }]}>
-                <Row label={`${TYPE_PRIORITY.COURSE}순위`} title={co.title} badge={co.enrolled ? '신청함' : undefined} />
-                {co.shortIntro || co.description ? <Text style={{ ...body, marginTop: 6 }} numberOfLines={2}>{co.shortIntro || co.description}</Text> : null}
-                <Text style={{ color: c.textSecondary, fontSize: 12 * fs, marginTop: 6, fontFamily: fontMono }}>{co.cardCount}장 · 전체 약 {formatSeconds(co.estimatedSeconds)}</Text>
-                <Progress learned={co.learned} total={co.cardCount} />
+              const openDetail = () => router.push(ROUTES.course(co.id) as never);
+              // 카드 전체를 한 단추로 감싸면 Android TalkBack 이 안쪽 '수강신청' 단추에 초점을 주지 못한다 —
+              // 소개 영역 · 수강신청 · 상세 보기 링크를 따로 둔다.
+              return <View key={co.id} style={card}>
+                <Pressable testID={`enrollment-course-${co.id}`} accessibilityRole="button" accessibilityHint="코스 상세를 열어요"
+                  onPress={openDetail} style={({ pressed }) => pressed && { opacity: 0.85 }}>
+                  <Row label={`${TYPE_PRIORITY.COURSE}순위`} title={co.title} badge={co.enrolled ? '신청함' : undefined} />
+                  {co.shortIntro || co.description ? <Text style={{ ...body, marginTop: 6 }} numberOfLines={2}>{co.shortIntro || co.description}</Text> : null}
+                  <Text style={{ color: c.textSecondary, fontSize: 12 * fs, marginTop: 6, fontFamily: fontMono }}>{co.cardCount}장 · 전체 약 {formatSeconds(co.estimatedSeconds)}</Text>
+                  <Progress learned={co.learned} total={co.cardCount} />
+                </Pressable>
                 <ActionButton
                   label={co.enrolled ? '수강 중' : done ? '모두 학습함' : '수강신청'}
                   disabled={co.enrolled || done || action.isPending}
                   onPress={() => enroll('COURSE', co.id, co.title)}
                 />
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 8 }}>
+                <Pressable accessibilityRole="link" accessibilityLabel={`${co.title} 코스 상세 보기`} onPress={openDetail} hitSlop={8}
+                  style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 8, alignSelf: 'flex-start' }, pressed && { opacity: 0.7 }]}>
                   <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 * fs }}>코스 상세 보기</Text>
                   <Ionicons name="chevron-forward" size={14} color={c.primary} />
-                </View>
-              </Pressable>;
+                </Pressable>
+              </View>;
             })}
           </View>}
         </>}
