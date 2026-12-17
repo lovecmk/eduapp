@@ -211,7 +211,7 @@ it('같은 렌더에서 두 번 탭해도 앞면으로 돌아오고 뒷면 빈 �
 beforeAll(() => jest.useFakeTimers());
 afterAll(() => jest.useRealTimers());
 
-describe.each(['이용재', '원진섭'])('복습 난이도 팝업 생략 (%s)', name => {
+describe.each(['이용재', '원진섭'])('난이도 버튼 — 팝업 없이 바로 채점 (%s)', name => {
   it.each([
     { mode: 'category', status: 'learning', seeded: true, again: false },
     { mode: 'category', status: 'learning', seeded: true, again: true },
@@ -237,7 +237,7 @@ describe.each(['이용재', '원진섭'])('복습 난이도 팝업 생략 (%s)',
     try {
       fireEvent.press(screen.getByLabelText('카드 뒤집기'));
       act(() => jest.advanceTimersByTime(400));
-      const choice = screen.getByText(again ? '다음에 한번더' : '알고 있어요');
+      const choice = screen.getByText(again ? '어려워요' : '쉬워요');
       act(() => { fireEvent.press(choice); fireEvent.press(choice); });
       expect(screen.queryByText('이 문제, 얼마나 어려웠나요?')).toBeNull();
       expect(parallel).toHaveBeenCalledTimes(1);
@@ -245,14 +245,51 @@ describe.each(['이용재', '원진섭'])('복습 난이도 팝업 생략 (%s)',
       act(() => finish({ finished: true }));
       const result = useSrsStore.getState().cards[review.id];
       expect(result.reps).toBe((seeded ? 1 : 0) + 1);
-      expect(result.lastGrade).toBe(again ? 'again' : 'good');
-      expect(result.firstGrade).toBe(seeded ? 'again' : again ? 'again' : 'good');
-      expect(result.perceivedDifficulty).toBe('');
+      expect(result.lastGrade).toBe(again ? 'again' : 'easy');
+      expect(result.firstGrade).toBe(seeded ? 'again' : again ? 'again' : 'easy');
+      // 버튼이 곧 체감 난이도다 — 복습 카드도 남긴다(집계 표는 다시 던지지 않는다)
+      expect(result.perceivedDifficulty).toBe(again ? 'HARD' : 'EASY');
       expect(useDiffPollStore.getState().myVotes[review.id]).toBe('hard');
     } finally {
       view.unmount(); parallel.mockRestore();
       mockParams = {}; mockAvailableCards = []; mockAssignedCards = null; mockDueCards = []; mockAssignedReview = false;
       useSrsStore.getState().reset();
+    }
+  });
+});
+
+describe.each(['이용재', '원진섭'])('신규 카드 난이도 버튼 (%s)', name => {
+  it.each([
+    ['쉬워요', 'easy', 'EASY', 'easy', true],
+    ['보통이에요', 'hard', 'MEDIUM', 'normal', false],
+    ['어려워요', 'again', 'HARD', 'hard', false],
+  ] as const)('%s → 등급 %s · 체감 %s · 집계 %s, 복습에서 빠짐=%s', (label, grade, perceived, voteKey, leavesReview) => {
+    const type = mockCard.type;
+    mockCard.type = 'explanation';
+    useSrsStore.getState().reset();
+    mockDifficultyVote.mockClear();
+    const parallel = jest.spyOn(Animated, 'parallel').mockReturnValue({ start: cb => cb?.({ finished: true }), stop: jest.fn(), reset: jest.fn() });
+    const view = wrap(name);
+    try {
+      fireEvent.press(screen.getByLabelText('카드 뒤집기'));
+      act(() => jest.advanceTimersByTime(400));
+      // 뒷면 하단에 버튼 세 개 — 왼쪽부터 어려워요 · 보통이에요 · 쉬워요
+      const buttons = screen.getByTestId('card-rating-buttons');
+      expect([...new Set(buttons.findAllByProps({ accessibilityRole: 'button' }).map((b: { props: { accessibilityLabel?: string } }) => b.props.accessibilityLabel))]).toEqual(['어려워요', '보통이에요', '쉬워요']);
+      expect(screen.queryByText('다음에 한번더')).toBeNull();
+      expect(screen.queryByText('알고 있어요')).toBeNull();
+      fireEvent.press(screen.getByText(label));
+      expect(screen.queryByText('이 문제, 얼마나 어려웠나요?')).toBeNull();
+      const result = useSrsStore.getState().cards[mockCard.id];
+      expect(result.lastGrade).toBe(grade);
+      expect(result.firstGrade).toBe(grade);
+      expect(result.perceivedDifficulty).toBe(perceived);
+      expect(mockDifficultyVote).toHaveBeenCalledTimes(1);
+      expect(mockDifficultyVote).toHaveBeenCalledWith(mockCard.id, voteKey);
+      // 쉬워요만 복습에서 빠진다(아주 먼 예정), 나머지는 한 달 안에 다시 복습
+      expect(result.dueAt - Date.now() > 365 * 86400000).toBe(leavesReview);
+    } finally {
+      view.unmount(); parallel.mockRestore(); mockCard.type = type; useSrsStore.getState().reset();
     }
   });
 });
@@ -269,10 +306,8 @@ it('완료 버튼 연타와 화면 이탈 후 애니메이션 완료가 중복/�
     const view = wrap('이용재');
     fireEvent.press(screen.getByLabelText('카드 뒤집기'));
     act(() => jest.advanceTimersByTime(400));
-    fireEvent.press(screen.getByText('알고 있어요'));
-    fireEvent.press(screen.getByText('알고 있어요'));
-    // A previous difficulty vote must not skip this event's reflection input.
-    fireEvent.press(screen.getByLabelText('난이도 쉬움 — 바로 알았어요'));
+    fireEvent.press(screen.getByText('쉬워요'));
+    fireEvent.press(screen.getByText('쉬워요'));
     expect(parallel).toHaveBeenCalledTimes(1);
     view.unmount();
     act(() => callback({ finished: true }));
@@ -372,22 +407,22 @@ describe.each(['category', 'due'] as const)('복습 페이지 이동 (%s)', mode
       expect(screen.getByText('2 / 3')).toBeTruthy();
       fireEvent.press(screen.getByLabelText('이전 복습 카드'));
       expect(screen.getByText('1 / 3')).toBeTruthy();
-      grade('알고 있어요');
+      grade('쉬워요');
       expect(screen.getByText('2 / 3')).toBeTruthy();
       fireEvent.press(screen.getByLabelText('이전 복습 카드'));
       expect(screen.getByTestId('learning-card-front').props.pointerEvents).toBe('auto');
-      grade('다음에 한번더');
+      grade('어려워요');
       expect(useSrsStore.getState().cards[cards[0].id].reps).toBe(1);
-      expect(useSrsStore.getState().cards[cards[0].id].firstGrade).toBe('good');
-      expect(useSrsStore.getState().cards[cards[0].id].lastGrade).toBe('good');
+      expect(useSrsStore.getState().cards[cards[0].id].firstGrade).toBe('easy');
+      expect(useSrsStore.getState().cards[cards[0].id].lastGrade).toBe('easy');
       expect(useCollectionStore.getState().studyTotal).toBe(studyBefore + 1);
       fireEvent.press(screen.getByLabelText('다음 복습 카드'));
       expect(screen.getByText('3 / 3')).toBeTruthy();
-      grade('알고 있어요');
+      grade('쉬워요');
       expect(screen.getByText('2 / 3')).toBeTruthy();
       expect(screen.queryByText('복습 완료!')).toBeNull();
       expect(useSrsStore.getState().cards[cards[1].id]).toBeUndefined();
-      grade('알고 있어요');
+      grade('쉬워요');
       expect(screen.getByText('복습 완료!')).toBeTruthy();
       expect(useCollectionStore.getState().studyTotal).toBe(studyBefore + 3);
       expect(mockDifficultyVote).not.toHaveBeenCalled();
@@ -401,7 +436,7 @@ describe.each(['category', 'due'] as const)('복습 페이지 이동 (%s)', mode
     try {
       fireEvent.press(screen.getByLabelText('카드 뒤집기'));
       act(() => jest.advanceTimersByTime(400));
-      fireEvent.press(screen.getByText('알고 있어요'));
+      fireEvent.press(screen.getByText('쉬워요'));
       fireEvent.press(screen.getByLabelText('다음 복습 카드'));
       expect(screen.getByText('1 / 3')).toBeTruthy();
       act(() => complete({ finished: true }));

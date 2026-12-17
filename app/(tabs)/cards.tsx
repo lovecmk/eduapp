@@ -27,7 +27,6 @@ import { useCardFlip } from '../../src/hooks/useCardFlip';
 import { useScrollHasMore } from '../../src/hooks/useScrollHasMore';
 import { CardQuiz } from '../../src/components/cards/CardQuiz';
 import { CardReportModal } from '../../src/components/cards/CardReportModal';
-import { CardDifficultyAsk } from '../../src/components/cards/CardDifficultyAsk';
 import { fontCute } from '../../src/theme/tokens';
 import { canStudyCard, hasStudiedCard } from '../../src/utils/workday';
 import { useLearningDay } from '../../src/hooks/useLearningDay';
@@ -46,9 +45,9 @@ import { useLikeStore } from '../../src/store/likeStore';
 import { useReportStore } from '../../src/store/reportStore';
 import { useCollectionStore } from '../../src/store/collectionStore';
 import { useSrsStore } from '../../src/store/srsStore';
-import { useDiffPollStore, type DiffVote } from '../../src/store/diffPollStore';
+import { CARD_RATINGS, ratingOf, type CardRating } from '../../src/domain/cardRating';
 import { useDifficultyVote } from '../../src/hooks/useDifficultyPoll';
-import { predictLabel, initialState } from '../../src/domain/srs';
+import { predictLabel, initialState, type Grade } from '../../src/domain/srs';
 import { personalReviewHint } from '../../src/data/network/personalReviewPolicy';
 import { safeInternalPath } from '../../src/utils/safeRoute';
 import { getSessionEpoch } from '../../src/data/network/sessionEpoch';
@@ -205,17 +204,10 @@ function CardsContent() {
   // 뒤로가기 시 "어디로 이동할지" 묻는 확인 모달.
   const [exitConfirm, setExitConfirm] = useState(false);
   /**
-   * 신규 문제를 마치고 넘어가기 직전에 묻는 체감 난이도(쉬움/중간/어려움).
-   *
-   * 카드를 날려보내기 전에 묻는다 — 방금 본 문제가 아직 화면에 있어야
-   * "이 문제"가 무엇인지 헷갈리지 않는다. 답(또는 건너뛰기)을 받고 나서야
-   * 미뤄 둔 넘김 동작을 실행한다.
-   *
-   * 복습은 팝업 없이 넘긴다. 신규 응답은 기기에 먼저 남고 서버로 뒤에서 보낸다(useDifficultyVote).
+   * 뒷면 하단의 난이도 버튼(쉬워요 · 보통이에요 · 어려워요)이 곧 채점이다(domain/cardRating.ts).
+   * 넘기기 전에 따로 묻는 팝업은 없다. 신규 카드의 난이도는 기기에 먼저 남기고
+   * 서버(/cards/:id/difficulty)로는 뒤에서 보낸다 — 서버가 열리면 자동으로 모인다.
    */
-  const [askVisible, setAskVisible] = useState(false);
-  const pendingAdvanceRef = useRef<(() => void) | null>(null);
-  // 기기에 먼저 남기고 서버(/cards/:id/difficulty)로는 뒤에서 보낸다 — 서버가 열리면 자동으로 모인다.
   const vote = useDifficultyVote();
 
   // 카드 뒤집기(rotateY) + 넘김(translate/opacity) 애니메이션 값.
@@ -353,8 +345,6 @@ function CardsContent() {
     setQuizRevealed(false);
     setExiting(false);
     actionLocked.current = false;
-    setAskVisible(false);
-    pendingAdvanceRef.current = null;
     if (autoFlipTimer.current) clearTimeout(autoFlipTimer.current);
     progressAnim.stopAnimation();
     translateX.stopAnimation();
@@ -379,9 +369,7 @@ function CardsContent() {
       translateX.stopAnimation();
       translateY.stopAnimation();
       cardOpacity.stopAnimation();
-      pendingAdvanceRef.current = null;
       actionLocked.current = false;
-      setAskVisible(false);
       setExiting(false);
     };
   }, [progressAnim, translateX, translateY, cardOpacity, shadowAnim]));
@@ -490,7 +478,7 @@ function CardsContent() {
   }, []);
 
   const pendingPerception = useRef<'' | 'EASY' | 'MEDIUM' | 'HARD'>('');
-  const advance = useCallback((status: 'mastered' | 'learning') => {
+  const advance = useCallback((g: Grade) => {
     if (!card) return;
     // Recheck at submission, including a session crossing Korean midnight.
     const reps = useSrsStore.getState().cards[card.id]?.reps;
@@ -504,11 +492,10 @@ function CardsContent() {
     // Paging back to a completed review must not add another SRS/collection receipt.
     if (!isReviewSession || !completedReviewCards.current.has(card.id)) {
       // 오늘의 학습(신규+복습)은 모두 SRS 일정에 반영하고 그날 학습 기록(history)에 남긴다.
-      // (알았음=good → 다음 복습 간격이 늘고, 몰랐음=again → 곧 다시 복습). 이렇게 하면
+      // (쉬워요=easy → 복습에서 빠지고, 보통이에요=hard · 어려워요=again → 며칠 뒤 다시 복습). 이렇게 하면
       // 신규 카드도 첫 복습 일정이 잡히고, 달력의 '완료/일부완료·카드수'가 정확해진다.
-      const g = status === 'mastered' ? 'good' : 'again';
       // 알고리즘이 잡아준 '다음 복습까지'를 사용자에게 보여준다 —
-      // 언제 다시 만나는지 알아야 '이해했어요/한번 더'가 의미 있는 선택이 된다.
+      // 언제 다시 만나는지 알아야 난이도 선택이 의미 있는 선택이 된다.
       const prevState = useSrsStore.getState().cards[card.id] ?? initialState();
       setNextReviewHint(personalReviewHint(prevState, g) ?? predictLabel(prevState, g));
       srsGrade(card.id, g, pendingPerception.current);
@@ -542,14 +529,13 @@ function CardsContent() {
   }, [card, index, deck, srsGrade, resetCardAnims, enterAnim, isReviewSession, isFocusMode, quota.isRestDay]);
 
   const pageReview = useCallback((direction: -1 | 1) => {
-    if (!isReviewSession || !card || exiting || actionLocked.current || askVisible || reportOpen || exitConfirm || !focused.current) return;
+    if (!isReviewSession || !card || exiting || actionLocked.current || reportOpen || exitConfirm || !focused.current) return;
     const nextIndex = Math.max(0, Math.min(deck.length - 1, reviewPageIndex.current + direction));
     if (nextIndex === reviewPageIndex.current) return;
     reviewPageIndex.current = nextIndex;
     if (autoFlipTimer.current) clearTimeout(autoFlipTimer.current);
     if (solveHintTimer.current) clearTimeout(solveHintTimer.current);
     if (hintTimer.current) clearTimeout(hintTimer.current);
-    pendingAdvanceRef.current = null;
     pendingPerception.current = '';
     setNextReviewHint(null);
     setSolveHint(false);
@@ -561,31 +547,18 @@ function CardsContent() {
     frontScrollRef.current?.scrollTo({ y: 0, animated: false });
     // Mirror the target immediately so rapid presses cannot grade the previous page.
     setIndex(nextIndex);
-  }, [isReviewSession, card, exiting, askVisible, reportOpen, exitConfirm, resetCardAnims, raiseCardShadow, deck.length]);
+  }, [isReviewSession, card, exiting, reportOpen, exitConfirm, resetCardAnims, raiseCardShadow, deck.length]);
 
   /**
-   * 넘김 동작을 잠시 붙잡고 "이 문제 얼마나 어려웠나요?"를 먼저 묻는다.
-   * 복습에서는 선택 결과만 기록하고 곧바로 넘긴다.
+   * 난이도를 고른 순간 — 체감 난이도를 남기고(신규 카드는 난이도 집계에도 한 표) 그 등급으로 넘긴다.
+   * 복습 카드는 집계 표를 다시 던지지 않는다(처음 학습 때의 표가 그 사람의 표다).
    */
-  const askDifficulty = useCallback((run: () => void) => {
-    pendingPerception.current = '';
-    if (!card || isReviewCard) { run(); return; }
-    pendingAdvanceRef.current = run;
-    // 스와이프로 밀려 있던 카드는 제자리로 되돌려 놓고 묻는다.
-    Animated.spring(translateX, { toValue: 0, useNativeDriver: true, friction: 6 }).start();
-    raiseCardShadow(140);
-    setAskVisible(true);
-  }, [card, isReviewCard, translateX, raiseCardShadow]);
-
-  /** 난이도를 고르거나 건너뛰면 — 미뤄 둔 넘김 동작을 그때 실행한다. */
-  const resolveAsk = useCallback((choice: DiffVote | null) => {
-    pendingPerception.current = choice === 'easy' ? 'EASY' : choice === 'normal' ? 'MEDIUM' : choice === 'hard' ? 'HARD' : '';
-    if (choice && card) vote(card.id, choice);
-    setAskVisible(false);
-    const run = pendingAdvanceRef.current;
-    pendingAdvanceRef.current = null;
-    run?.();
-  }, [card, vote]);
+  const noteRating = useCallback((rating: CardRating) => {
+    const r = ratingOf(rating);
+    pendingPerception.current = r.perceived;
+    if (card && !isReviewCard) vote(card.id, r.vote);
+    return r.grade;
+  }, [card, isReviewCard, vote]);
 
   // 새 카드가 화면에 올라올 때 — 과한 바운스 없이 잔잔하게 떠오르며 등장한다(편안한 전환).
   useEffect(() => {
@@ -604,41 +577,28 @@ function CardsContent() {
     return () => spring.stop();
   }, [card?.id, finished, enterAnim, hideCardShadow, raiseCardShadow]);
 
-  // "학습 완료" → 왼쪽으로 넘김.
-  const completeLeft = useCallback(() => {
+  /**
+   * 뒷면 난이도 버튼. 쉬워요는 왼쪽으로 조용히 넘기고(복습에서 빠진다),
+   * 보통이에요 · 어려워요는 위로 올린다(며칠 뒤 다시 만난다). 어려워요에만 최소 햅틱을 준다.
+   */
+  const rateCard = useCallback((rating: CardRating) => {
     if (exiting || actionLocked.current || reviewPageIndex.current !== index) return;
     actionLocked.current = true;
     const epoch = getSessionEpoch();
-    askDifficulty(() => {
-      setExiting(true);
-      hideCardShadow();
-      // '아는 것(학습 완료)'은 조용히 넘긴다 — 넘김 햅틱은 '모를 때'에만.
-      Animated.parallel([
-        Animated.timing(translateX, { toValue: -SCREEN_W - 80, duration: 300, useNativeDriver: true }),
-        Animated.timing(cardOpacity, { toValue: 0, duration: 260, useNativeDriver: true }),
-      ]).start(({ finished }) => {
-        if (finished && alive() && focused.current && epoch === getSessionEpoch() && activeSession.current === sessionKey) advance('mastered');
-      });
+    const g = noteRating(rating);
+    setExiting(true);
+    hideCardShadow();
+    if (rating === 'hard') dnkHaptic();
+    const away = rating === 'easy'
+      ? Animated.timing(translateX, { toValue: -SCREEN_W - 80, duration: 300, useNativeDriver: true })
+      : Animated.timing(translateY, { toValue: -SCREEN_H, duration: 320, useNativeDriver: true });
+    Animated.parallel([
+      away,
+      Animated.timing(cardOpacity, { toValue: 0, duration: rating === 'easy' ? 260 : 280, useNativeDriver: true }),
+    ]).start(({ finished }) => {
+      if (finished && alive() && focused.current && epoch === getSessionEpoch() && activeSession.current === sessionKey) advance(g);
     });
-  }, [exiting, index, translateX, cardOpacity, advance, askDifficulty, hideCardShadow, alive, sessionKey]);
-
-  // "다음에 한번 더"(모를 때 = 빨간 버튼) → 위로 올림. 최소 햅틱을 준다.
-  const againUp = useCallback(() => {
-    if (exiting || actionLocked.current || reviewPageIndex.current !== index) return;
-    actionLocked.current = true;
-    const epoch = getSessionEpoch();
-    askDifficulty(() => {
-      setExiting(true);
-      hideCardShadow();
-      dnkHaptic();
-      Animated.parallel([
-        Animated.timing(translateY, { toValue: -SCREEN_H, duration: 320, useNativeDriver: true }),
-        Animated.timing(cardOpacity, { toValue: 0, duration: 280, useNativeDriver: true }),
-      ]).start(({ finished }) => {
-        if (finished && alive() && focused.current && epoch === getSessionEpoch() && activeSession.current === sessionKey) advance('learning');
-      });
-    });
-  }, [exiting, index, translateY, cardOpacity, advance, dnkHaptic, askDifficulty, hideCardShadow, alive, sessionKey]);
+  }, [exiting, index, translateX, translateY, cardOpacity, advance, dnkHaptic, noteRating, hideCardShadow, alive, sessionKey]);
 
   // ── 스와이프 트랙(원진섭) 전용 동작 ───────────────────────────────
 
@@ -661,24 +621,24 @@ function CardsContent() {
 
   useEffect(() => () => { if (solveHintTimer.current) clearTimeout(solveHintTimer.current); }, []);
 
-  // 좌/우로 카드를 날려보내며 분류한다. (오른쪽=아는 것=학습 완료, 왼쪽=모르는 것=다시)
-  const swipeAway = useCallback((dir: 'left' | 'right', status: 'mastered' | 'learning') => {
+  // 좌/우로 카드를 날려보내며 분류한다. (오른쪽=쉬워요=복습에서 빠짐, 왼쪽=어려워요=다시)
+  // 보통이에요는 스와이프 방향이 없어 아래 버튼으로만 고른다.
+  const swipeAway = useCallback((dir: 'left' | 'right') => {
     if (exiting || actionLocked.current || reviewPageIndex.current !== index) return;
     actionLocked.current = true;
     const epoch = getSessionEpoch();
-    askDifficulty(() => {
-      setExiting(true);
-      hideCardShadow();
-      // 왼쪽(모르는 것=다시)만 최소 햅틱, 오른쪽(아는 것)은 조용히.
-      if (status === 'learning') dnkHaptic();
-      Animated.parallel([
-        Animated.timing(translateX, { toValue: dir === 'right' ? SCREEN_W + 100 : -SCREEN_W - 100, duration: 280, useNativeDriver: true }),
-        Animated.timing(cardOpacity, { toValue: 0, duration: 240, useNativeDriver: true }),
-      ]).start(({ finished }) => {
-        if (finished && alive() && focused.current && epoch === getSessionEpoch() && activeSession.current === sessionKey) advance(status);
-      });
+    const g = noteRating(dir === 'right' ? 'easy' : 'hard');
+    setExiting(true);
+    hideCardShadow();
+    // 왼쪽(어려워요)만 최소 햅틱, 오른쪽(쉬워요)은 조용히.
+    if (dir === 'left') dnkHaptic();
+    Animated.parallel([
+      Animated.timing(translateX, { toValue: dir === 'right' ? SCREEN_W + 100 : -SCREEN_W - 100, duration: 280, useNativeDriver: true }),
+      Animated.timing(cardOpacity, { toValue: 0, duration: 240, useNativeDriver: true }),
+    ]).start(({ finished }) => {
+      if (finished && alive() && focused.current && epoch === getSessionEpoch() && activeSession.current === sessionKey) advance(g);
     });
-  }, [exiting, index, translateX, cardOpacity, advance, dnkHaptic, askDifficulty, hideCardShadow, alive, sessionKey]);
+  }, [exiting, index, translateX, cardOpacity, advance, dnkHaptic, noteRating, hideCardShadow, alive, sessionKey]);
 
   // 스와이프 시도 — 퀴즈 미풀이면 막고, 아니면 방향에 맞게 분류.
   const trySwipe = useCallback((dir: 'left' | 'right') => {
@@ -689,8 +649,7 @@ function CardsContent() {
       shakeMustSolve();
       return;
     }
-    if (dir === 'right') swipeAway('right', 'mastered');
-    else swipeAway('left', 'learning');
+    swipeAway(dir);
   }, [card, quizRevealed, translateX, shakeMustSolve, swipeAway]);
 
   // 카드 탭 — 앞면이면 뒤집고(퀴즈 미풀이면 막음), 뒷면이면 다시 앞으로.
@@ -777,8 +736,6 @@ function CardsContent() {
   const restart = () => {
     actionLocked.current = false;
     if (autoFlipTimer.current) clearTimeout(autoFlipTimer.current);
-    setAskVisible(false);
-    pendingAdvanceRef.current = null;
     // 최신 학습 상태로 덱을 다시 뽑는다.
     setSessionDeck(null);
     setIndex(0);
@@ -840,8 +797,6 @@ function CardsContent() {
   const leaveSession = useCallback((target: string) => {
     if (autoFlipTimer.current) clearTimeout(autoFlipTimer.current);
     setExitConfirm(false);
-    setAskVisible(false);
-    pendingAdvanceRef.current = null;
     finishFlow(target);
   }, [finishFlow]);
 
@@ -1038,7 +993,7 @@ function CardsContent() {
     extrapolate: 'clamp',
   });
 
-  // 스와이프 트랙 — 좌우로 밀 때 나타나는 "아는 것/모르는 것" 라벨 투명도.
+  // 스와이프 트랙 — 좌우로 밀 때 나타나는 "쉬워요/어려워요" 라벨 투명도.
   const knowOpacity = translateX.interpolate({ inputRange: [30, 110], outputRange: [0, 1], extrapolate: 'clamp' });
   const dontKnowOpacity = translateX.interpolate({ inputRange: [-110, -30], outputRange: [1, 0], extrapolate: 'clamp' });
 
@@ -1048,6 +1003,25 @@ function CardsContent() {
   const cardScale = Animated.multiply(scaleAnim, enterScale);
   const cardTranslateY = Animated.add(translateY, enterTranslateY);
   const cardCombinedOpacity = Animated.multiply(cardOpacity, enterAnim);
+
+  // 뒷면 하단 난이도 버튼 세 개 — 왼쪽부터 어려워요 · 보통이에요 · 쉬워요(오른쪽 = 쉬움, 스와이프 방향과 같다).
+  // 쉬워요를 고르면 그 카드는 복습에서 빠지고, 나머지는 며칠 뒤 복습으로 다시 만난다(domain/cardRating.ts).
+  const ratingButtons = (
+    <View testID="card-rating-buttons" style={{ flexDirection: 'row', gap: 8, height: controlsHeight }}>
+      {CARD_RATINGS.map((r) => {
+        const color = c[r.color];
+        return (
+          <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={r.label} accessibilityHint={r.hint}
+            onPress={() => rateCard(r.key)} disabled={exiting}
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6, backgroundColor: color, borderRadius: 14, height: controlsHeight, boxShadow: `0 3px 8px ${color}3D` }}>
+            <Ionicons name={r.icon} size={17} color="#fff" />
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+              style={{ flexShrink: 1, color: '#fff', fontSize: 14 * fs, fontWeight: '700', fontFamily: fontCute }}>{r.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -1060,7 +1034,7 @@ function CardsContent() {
           <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
             {isReviewSession && (
               <Pressable accessibilityRole="button" accessibilityLabel="이전 복습 카드"
-                disabled={index === 0 || exiting || askVisible || reportOpen || exitConfirm}
+                disabled={index === 0 || exiting || reportOpen || exitConfirm}
                 onPress={() => pageReview(-1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="chevron-back" size={18} color={index === 0 || exiting ? c.disabled : c.primary} />
               </Pressable>
@@ -1068,7 +1042,7 @@ function CardsContent() {
             <Text accessibilityLiveRegion="polite" style={{ minWidth: 52, textAlign: 'center', color: c.textSecondary, fontSize: 12, fontFamily: 'monospace' }}>{index + 1} / {deck.length}</Text>
             {isReviewSession && (
               <Pressable accessibilityRole="button" accessibilityLabel="다음 복습 카드"
-                disabled={index === deck.length - 1 || exiting || askVisible || reportOpen || exitConfirm}
+                disabled={index === deck.length - 1 || exiting || reportOpen || exitConfirm}
                 onPress={() => pageReview(1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="chevron-forward" size={18} color={index === deck.length - 1 || exiting ? c.disabled : c.primary} />
               </Pressable>
@@ -1322,10 +1296,10 @@ function CardsContent() {
           {isSwipeTrack && (
             <>
               <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 18, left: 18, opacity: knowOpacity, borderWidth: 3, borderColor: c.success, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: c.success + '1A' }}>
-                <Text style={{ color: c.success, fontSize: 16 * fs, fontWeight: '900', fontFamily: fontCute }}>아는 것 👍</Text>
+                <Text style={{ color: c.success, fontSize: 16 * fs, fontWeight: '900', fontFamily: fontCute }}>쉬워요 👍</Text>
               </Animated.View>
               <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 18, right: 18, opacity: dontKnowOpacity, borderWidth: 3, borderColor: c.warning, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: c.warning + '1A' }}>
-                <Text style={{ color: c.warning, fontSize: 16 * fs, fontWeight: '900', fontFamily: fontCute }}>모르는 것 🔁</Text>
+                <Text style={{ color: c.error, fontSize: 16 * fs, fontWeight: '900', fontFamily: fontCute }}>어려워요 🔁</Text>
               </Animated.View>
             </>
           )}
@@ -1364,23 +1338,11 @@ function CardsContent() {
               <Text style={{ flexShrink: 1, color: nextReviewHint ? c.primary : solveHint ? c.warning : c.textSecondary, fontSize: 12 * fs, fontFamily: fontCute, textAlign: 'center' }}>
                 {nextReviewHint
                   ? (nextReviewHint === '복습 완료' || nextReviewHint.endsWith('후 복습') ? nextReviewHint : `다음 복습은 ${nextReviewHint} 뒤에 만나요`)
-                  : solveHint ? '문제를 먼저 풀어주세요!' : '탭해 뒤집기 · 좌우로 분류'}
+                  : solveHint ? '문제를 먼저 풀어주세요!' : '탭해 뒤집기 · 오른쪽 쉬워요 · 왼쪽 어려워요'}
               </Text>
             </Pressable>
           ) : (
-            // 버튼 위치 교체 — 왼쪽: 다음에 한번 더 볼게요 / 오른쪽: 이해했어요
-            <View style={{ flexDirection: 'row', gap: 10, height: controlsHeight }}>
-              <Pressable accessibilityRole="button" onPress={againUp} disabled={exiting}
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.warning, borderRadius: 14, height: controlsHeight, boxShadow: `0 3px 8px ${c.warning}3D` }}>
-                <Ionicons name="refresh-circle" size={19} color="#fff" />
-                <Text style={{ color: '#fff', fontSize: 14.5 * fs, fontWeight: '700', fontFamily: fontCute }}>다음에 한번더</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={completeLeft} disabled={exiting}
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.success, borderRadius: 14, height: controlsHeight, boxShadow: `0 3px 8px ${c.success}3D` }}>
-                <Ionicons name="checkmark-circle" size={19} color="#fff" />
-                <Text style={{ color: '#fff', fontSize: 14.5 * fs, fontWeight: '700', fontFamily: fontCute }}>알고 있어요</Text>
-              </Pressable>
-            </View>
+            ratingButtons
           )
         ) : (
           // 클래식 트랙(이용재) — 별도 '카드 뒤집기' 버튼 없이 카드를 탭해 뒤집는다.
@@ -1410,30 +1372,12 @@ function CardsContent() {
               </Text>
             </Pressable>
           ) : (
-            <View style={{ flexDirection: 'row', gap: 10, height: controlsHeight }}>
-              <Pressable accessibilityRole="button" onPress={completeLeft} disabled={exiting}
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.success, borderRadius: 14, height: controlsHeight, boxShadow: `0 3px 8px ${c.success}3D` }}>
-                <Ionicons name="checkmark-circle" size={19} color="#fff" />
-                <Text style={{ color: '#fff', fontSize: 14.5 * fs, fontWeight: '700', fontFamily: fontCute }}>알고 있어요</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={againUp} disabled={exiting}
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.warning, borderRadius: 14, height: controlsHeight, boxShadow: `0 3px 8px ${c.warning}3D` }}>
-                <Ionicons name="arrow-up-circle" size={19} color="#fff" />
-                <Text style={{ color: '#fff', fontSize: 14.5 * fs, fontWeight: '700', fontFamily: fontCute }}>다음에 한번더</Text>
-              </Pressable>
-            </View>
+            ratingButtons
           )
         )}
       </View>
 
       <CardReportModal visible={reportOpen} card={card} onClose={() => setReportOpen(false)} />
-
-      {/* 카드 반응은 뒷면에 두고, 넘어가기 직전에는 체감 난이도만 묻는다. */}
-      <CardDifficultyAsk
-        visible={askVisible && !reportOpen}
-        onSelect={(choice) => resolveAsk(choice)}
-        onSkip={() => resolveAsk(null)}
-      />
 
       {/* 뒤로가기 시 이동 위치 확인 — '홈으로 튕기는' UX 방지 */}
       <Modal visible={exitConfirm} transparent animationType="fade" onRequestClose={() => setExitConfirm(false)} statusBarTranslucent>

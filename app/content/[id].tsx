@@ -95,7 +95,7 @@ export default function ContentDetailScreen() {
           <CardReactionBar cardId={card.id} onReport={() => setReportOpen(true)} />
         </Animated.View>
 
-        {/* 해설 아래: 현장 팁 → 처음 선택한 답변 → 체감 난이도 (뒤 둘은 한 카드) */}
+        {/* 해설 아래: 현장 팁 → 처음 고른 난이도(다른 학습자 분포 포함) */}
         <Animated.View entering={FadeInDown.delay(240).duration(360)}>
           <CardTips cardId={card.id} />
         </Animated.View>

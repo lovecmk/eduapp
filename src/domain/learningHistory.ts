@@ -4,7 +4,7 @@ import { FIRST_REVIEW_DAYS } from '../constants/learning';
 const DAY = 86_400_000;
 const KST = 9 * 3_600_000;
 const kstMidnight = (t: number) => Math.floor((t + KST) / DAY) * DAY - KST;
-/** 이보다 먼 예정은 '복습 완료'(이해했어요 — 서버도 다시 내지 않는다). */
+/** 이보다 먼 예정은 '복습 완료'(쉬워요 · 옛 알고 있어요 — 서버도 다시 내지 않는다). */
 export const REVIEW_DONE_AFTER = 3650 * DAY;
 
 /**
@@ -22,7 +22,7 @@ export interface LearningHistoryRow {
   studyDays: number[];
 }
 
-/** 이력 화면의 묶음 — 전체, 복습할 때가 된 카드, 더 복습하지 않는 카드(이해했어요 — 학습 완료). */
+/** 이력 화면의 묶음 — 전체, 복습할 때가 된 카드, 더 복습하지 않는 카드(쉬워요 — 학습 완료). */
 export type HistoryFilter = 'all' | 'due' | 'done';
 
 export function historyStatus(row: LearningHistoryRow, now = Date.now()): 'due' | 'done' | 'scheduled' | 'none' {

@@ -398,7 +398,7 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 anchorId="dont-know-haptic"
                 icon="pulse-outline"
                 label="'모를 때' 진동"
-                description="빨간 버튼(다음에 한번 더)에만 미세한 진동"
+                description="빨간 버튼(어려워요)에만 미세한 진동"
                 right={<Switch label="'모를 때' 진동" value={dontKnowHaptic} disabled={!hapticsEnabled} onValueChange={toggleDontKnowHaptic} />}
               />
               <SettingsItem

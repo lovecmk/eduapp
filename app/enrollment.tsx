@@ -107,9 +107,10 @@ export default function EnrollmentScreen() {
               <Text style={{ ...body, marginTop: 8, textAlign: 'center' }}>지금 신청할 수 있는 코스가 없어요.{'\n'}새 코스가 열리면 여기에 표시됩니다.</Text>
             </View> : data.courses.map((co) => {
               const done = co.cardCount > 0 && co.learned >= co.cardCount;
-              return <View key={co.id} style={card}>
+              return <Pressable key={co.id} testID={`enrollment-course-${co.id}`} accessibilityRole="button" accessibilityHint="코스 상세를 열어요"
+                onPress={() => router.push(ROUTES.course(co.id) as never)} style={({ pressed }) => [card, pressed && { opacity: 0.85 }]}>
                 <Row label={`${TYPE_PRIORITY.COURSE}순위`} title={co.title} badge={co.enrolled ? '신청함' : undefined} />
-                {co.description ? <Text style={{ ...body, marginTop: 6 }}>{co.description}</Text> : null}
+                {co.shortIntro || co.description ? <Text style={{ ...body, marginTop: 6 }} numberOfLines={2}>{co.shortIntro || co.description}</Text> : null}
                 <Text style={{ color: c.textSecondary, fontSize: 12 * fs, marginTop: 6, fontFamily: fontMono }}>{co.cardCount}장 · 전체 약 {formatSeconds(co.estimatedSeconds)}</Text>
                 <Progress learned={co.learned} total={co.cardCount} />
                 <ActionButton
@@ -117,7 +118,11 @@ export default function EnrollmentScreen() {
                   disabled={co.enrolled || done || action.isPending}
                   onPress={() => enroll('COURSE', co.id, co.title)}
                 />
-              </View>;
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 8 }}>
+                  <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 * fs }}>코스 상세 보기</Text>
+                  <Ionicons name="chevron-forward" size={14} color={c.primary} />
+                </View>
+              </Pressable>;
             })}
           </View>}
         </>}

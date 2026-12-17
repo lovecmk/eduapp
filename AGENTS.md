@@ -30,12 +30,14 @@ fresh clone so the locked SDK 52 versions are installed exactly; a loose
 
 ## Card learning and release checks
 
-Card reactions belong on the back face (`CardReactionBar`), not in `CardDifficultyAsk`.
-Keep the immutable first decision separate from the latest SRS grade, and preserve it when
-merging newer server schedules. Never infer the first decision from a multi-review last grade.
-Review detail is read-only for difficulty and self-check. Below the back face the order is
-field tips (`CardTips`) → first answer → difficulty: both disabled self-check options sit at the top of
-the difficulty card, above the difficulty options, and highlight only the immutable first decision, never the latest grade.
+Card reactions belong on the back face (`CardReactionBar`); there is no separate difficulty popup
+(`CardDifficultyAsk` was removed 2026-12-17). The back face has three rating buttons that are the grade
+(`src/domain/cardRating.ts`): 어려워요 → again, 보통이에요 → hard, 쉬워요 → easy; only 쉬워요 leaves review
+through `personalReviewPolicy`. Keep the immutable first decision separate from the latest SRS grade, and
+preserve it when merging newer server schedules. Never infer the first decision from a multi-review last grade.
+Review detail is read-only for difficulty. Below the back face the order is field tips (`CardTips`) →
+one disabled "처음 고른 난이도" row (`CardDifficultyPoll`) that highlights only the immutable first decision,
+mapping legacy grades through `ratingOfGrade` (good → 쉬워요), never the latest grade.
 Never grade or vote from that screen. Actual learning flow retains its SRS scheduling.
 `total_learned` currently counts MASTERED cards, so UI labels must describe current completion,
 not lifetime learning attempts. Run `npm run test:card-ui -- <web-export>` for these flows.

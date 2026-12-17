@@ -103,11 +103,11 @@ export function initialState(now: number = Date.now()): SrsCardState {
  * 채점 결과에 따라 다음 상태를 계산한다.
  *
  * 박스(Leitner)로 큰 틀의 간격을 잡고, 쉬움 계수(ease)로 사람·카드별 편차를 보정한다.
- *  - again('다음에 한번 더 볼게요'): 박스 0 으로 강등 + 계수 하락. 처음 잊었으면 3학습일 뒤,
+ *  - again('어려워요'): 박스 0 으로 강등 + 계수 하락. 처음 잊었으면 3학습일 뒤,
  *    이미 여러 번 잊은 카드라면 다음 날 바로 다시 만난다(자주 틀리는 것을 더 자주).
- *  - hard : 현재 간격의 절반(최소 1일), 박스 유지 + 계수 소폭 하락
- *  - good('이해했어요'): 박스 +1, 표준 간격 × 계수, 계수 소폭 상승
- *  - easy : 박스 +2, 더 긴 간격 × 계수, 계수 상승
+ *  - hard('보통이에요'): 현재 간격의 절반(최소 1일), 박스 유지 + 계수 소폭 하락
+ *  - good(옛 '알고 있어요'): 박스 +1, 표준 간격 × 계수, 계수 소폭 상승
+ *  - easy('쉬워요'): 박스 +2, 더 긴 간격 × 계수, 계수 상승
  */
 export function schedule(prev: SrsCardState, grade: Grade, now: number = Date.now()): SrsCardState {
   const prevEase = easeOf(prev);

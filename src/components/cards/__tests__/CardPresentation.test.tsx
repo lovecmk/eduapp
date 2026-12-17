@@ -2,7 +2,6 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 import { CardBackBody } from '../CardBackBody';
 import { CardReactionBar } from '../CardReactionBar';
-import { CardDifficultyAsk } from '../CardDifficultyAsk';
 import { useLikeStore } from '../../../store/likeStore';
 import { useBookmarkStore } from '../../../store/bookmarkStore';
 import { useReportStore } from '../../../store/reportStore';
@@ -48,12 +47,4 @@ it('뒷면 반응은 카드별로 토글되고 신고는 현재 카드의 호출
   fireEvent.press(view.getByLabelText('좋아요 취소'), event);
   expect(useLikeStore.getState().ids).toEqual([]);
   expect(view.getByLabelText('저장 취소')).toBeTruthy();
-});
-
-it('체감 난이도 모달에는 반응 버튼이 없다', () => {
-  const view = render(<CardDifficultyAsk visible onSelect={jest.fn()} onSkip={jest.fn()} />);
-  expect(view.queryByTestId('card-reactions')).toBeNull();
-  expect(view.queryByText('좋아요')).toBeNull();
-  expect(view.queryByText('저장')).toBeNull();
-  expect(view.queryByText('신고')).toBeNull();
 });

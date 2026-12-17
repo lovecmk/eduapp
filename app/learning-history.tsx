@@ -30,7 +30,7 @@ function nextLabel(row: LearningHistoryRow, now: number): string {
 const FILTERS: { key: HistoryFilter; label: string }[] = [
   { key: 'all', label: '전체' },
   { key: 'due', label: '복습할 때' },
-  // '이해했어요'로 더 복습하지 않는 카드 — 처음 학습에서 바로 이해한 카드(복습 0회)도 들어간다.
+  // '쉬워요'로 더 복습하지 않는 카드 — 처음 학습에서 바로 이해한 카드(복습 0회)도 들어간다.
   { key: 'done', label: '학습 완료' },
 ];
 

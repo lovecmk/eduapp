@@ -6,6 +6,8 @@
  * 수강신청은 학습량을 늘리지 않는다 — 오늘의 신규 카드를 어디서 고를지만 바꾼다(하루 약 3분은 같다).
  * 같은 유형 안의 순서만 바꿀 수 있고, 유형 간 우선순위는 고정이다.
  */
+import type { CourseCount, CourseOutlineItem } from '../courseDetail';
+
 export type LearningMode = 'COURSE' | 'INDUSTRY' | 'BASIC';
 export type EnrollmentType = 'COURSE' | 'INDUSTRY';
 /** 수강 중 · 대기(진도 유지) · 완료 */
@@ -33,6 +35,18 @@ export interface CourseOption {
   learned: number;
   estimatedSeconds: number;
   enrolled: boolean;
+  /** 한 줄 소개(옛 서버는 빈 문자열). */
+  shortIntro: string;
+  /** 권장대상. */
+  targetAudience: string[];
+  /** 난이도(기초 · 기초~중급 · 중급 · …). 모르면 빈 문자열. */
+  courseLevel: string;
+  learningGoals: string[];
+  courseOutline: CourseOutlineItem[];
+  /** 학습유형별 장수(기초지식형 · 원리이해형 · 실무지식형 · 미지정). */
+  learningTypes: CourseCount[];
+  /** 문제형식별 장수(객관식 · OX · 짝 맞추기 · 순서 맞추기 · 주관식). */
+  formats: CourseCount[];
 }
 
 export interface IndustryOption {

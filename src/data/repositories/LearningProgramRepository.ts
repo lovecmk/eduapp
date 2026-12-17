@@ -3,12 +3,18 @@ import { ApiError } from '../network/errors';
 import type {
   CourseOption, Enrollment, EnrollmentStatus, EnrollmentType, IndustryOption, LearningMode, ProgramOverview,
 } from '../../domain/models/LearningProgram';
+import { countList, outlineList, textList } from '../../domain/courseDetail';
 
 interface EnrollmentDTO {
   id?: string; type_cd?: string; target_id?: string; title?: string; priority?: number; status_cd?: string;
   total?: number; learned?: number; enrolled_at?: string; completed_at?: string;
 }
-interface CourseDTO { id?: string; title?: string; description?: string; card_count?: number; learned_count?: number; estimated_seconds?: number; enrolled?: boolean }
+interface CourseDTO {
+  id?: string; title?: string; description?: string; card_count?: number; learned_count?: number; estimated_seconds?: number; enrolled?: boolean;
+  // 코스 소개(새 서버) — 옛 서버는 보내지 않는다.
+  short_intro?: unknown; target_audience?: unknown; course_level?: unknown; learning_goals?: unknown;
+  course_outline?: unknown; learning_types?: unknown; formats?: unknown;
+}
 interface IndustryDTO { name?: string; card_count?: number; learned_count?: number; enrolled?: boolean }
 export interface ProgramOverviewDTO {
   mode?: string; mode_title?: string;
@@ -43,9 +49,12 @@ export function parseProgramOverview(dto: ProgramOverviewDTO): ProgramOverview {
   }
   const mode = MODES.includes(dto.mode as LearningMode) ? (dto.mode as LearningMode) : 'BASIC';
   const enrollments = dto.enrollments.map(enrollment).filter((e): e is Enrollment => !!e).sort((a, b) => a.priority - b.priority);
-  const courses: CourseOption[] = (dto.courses ?? []).filter(c => c && c.id).map(c => ({
+  const courses: CourseOption[] = (Array.isArray(dto.courses) ? dto.courses : []).filter(c => c && c.id).map(c => ({
     id: c.id!, title: text(c.title), description: text(c.description), cardCount: count(c.card_count), learned: count(c.learned_count),
     estimatedSeconds: count(c.estimated_seconds), enrolled: c.enrolled === true,
+    shortIntro: text(c.short_intro).trim(), targetAudience: textList(c.target_audience), courseLevel: text(c.course_level).trim(),
+    learningGoals: textList(c.learning_goals), courseOutline: outlineList(c.course_outline),
+    learningTypes: countList(c.learning_types), formats: countList(c.formats),
   }));
   const industries: IndustryOption[] = dto.industries.filter(i => i && i.name).map(i => ({
     name: i.name!, cardCount: count(i.card_count), learned: count(i.learned_count), enrolled: i.enrolled === true,

@@ -177,6 +177,7 @@ function RootContent() {
         <Stack.Screen name="privacy" />
         <Stack.Screen name="legal" />
         <Stack.Screen name="enrollment" />
+        <Stack.Screen name="course/[id]" />
         <Stack.Screen name="my-courses" />
         <Stack.Screen name="learning-history" />
       </Stack>

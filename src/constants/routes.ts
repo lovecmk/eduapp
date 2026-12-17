@@ -31,6 +31,7 @@ export const ROUTES = {
   enrollment: '/enrollment',
   myCourses: '/my-courses',
   learningHistory: '/learning-history',
+  course: (id: string) => `/course/${encodeURIComponent(id)}`,
   publicProfile: (id: string) => `/u/${encodeURIComponent(id)}`,
   content: (id: string) => `/content/${encodeURIComponent(id)}`,
   qna: (id: string) => `/qna/${encodeURIComponent(id)}`,
