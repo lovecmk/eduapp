@@ -210,7 +210,8 @@ export function WeaknessSection({ data, isLoading, isError, onRetry }: {
         </Card>
       );
     }
-    return null;
+    // 불러오지도 실패하지도 않았는데 값이 없다 = 오프라인이라 조회가 멈춰 있다. 빈 소제목만 남기지 않는다.
+    return <Card style={{ marginBottom: 20 }}>{note('인터넷에 연결되면 취약분야를 불러와요', 'cloud-offline-outline')}</Card>;
   }
 
   if (!data.supported) {

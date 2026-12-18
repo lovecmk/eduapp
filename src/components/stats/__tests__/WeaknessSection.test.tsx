@@ -45,6 +45,11 @@ describe('WeaknessSection', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('오프라인이라 조회가 멈춰 값이 없으면 빈 칸 대신 연결 안내를 보여 준다', () => {
+    wrap(<WeaknessSection isLoading={false} isError={false} onRetry={noop} />);
+    expect(screen.getByText('인터넷에 연결되면 취약분야를 불러와요')).toBeTruthy();
+  });
+
   it('옛 서버(미지원)는 오류가 아니라 준비 전 안내를 보여 준다', () => {
     wrap(<WeaknessSection data={report({ supported: false, learned: 0, areas: [] })} isLoading={false} isError={false} onRetry={noop} />);
     expect(screen.getByText(/아직 서버에 준비되지 않았어요/)).toBeTruthy();
