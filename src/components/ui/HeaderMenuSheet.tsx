@@ -12,12 +12,14 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { useNotificationStore } from '../../store/notificationStore';
 import { membershipMeta, displayName } from '../../domain/models/User';
 import { ROUTES } from '../../constants/routes';
+import { STUDY_REPORT_TITLE } from '../../constants/studyReport';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
 // 하단 탭(홈/학습/복습/커뮤니티/마이페이지)과 중복되지 않는 보조 목적지만 노출.
-const SHORTCUTS: { label: string; icon: IconName; route: string; key: string }[] = [
-  { label: '통계', icon: 'bar-chart', route: ROUTES.stats, key: 'stats' },
+// 타일이 좁아 '학습 리포트'로 줄여 쓰고, 화면 읽기에는 전체 이름(나의 학습 리포트)을 읽어 준다.
+const SHORTCUTS: { label: string; a11yLabel?: string; icon: IconName; route: string; key: string }[] = [
+  { label: '학습 리포트', a11yLabel: STUDY_REPORT_TITLE, icon: 'bar-chart', route: ROUTES.stats, key: 'stats' },
   { label: '학습 목표', icon: 'flag', route: ROUTES.contents, key: 'contents' },
   { label: '알림', icon: 'notifications', route: ROUTES.notifications, key: 'notifications' },
   { label: '설정', icon: 'settings-sharp', route: ROUTES.settings, key: 'settings' },
@@ -103,7 +105,7 @@ export function HeaderMenuSheet({ visible, onClose }: { visible: boolean; onClos
           {/* 바로가기 */}
           <View style={styles.grid}>
             {SHORTCUTS.map((s) => (
-              <Pressable accessibilityRole="button" key={s.key} onPress={() => go(s.route)} style={[styles.tile, { backgroundColor: c.surface, borderColor: c.border }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={s.a11yLabel ?? s.label} key={s.key} onPress={() => go(s.route)} style={[styles.tile, { backgroundColor: c.surface, borderColor: c.border }]}>
                 <View style={[styles.tileIcon, { backgroundColor: c.primary + '14' }]}>
                   <Ionicons name={s.icon} size={20} color={c.primary} />
                   {s.key === 'notifications' && unread > 0 && (

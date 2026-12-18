@@ -24,6 +24,7 @@ import { useAuthStore } from '../../src/store/authStore';
 import { fontDisplay, shadowHeaderBottom } from '../../src/theme/tokens';
 import { ROUTES } from '../../src/constants/routes';
 import { APP_NAME } from '../../src/constants/brand';
+import { STUDY_REPORT_TITLE } from '../../src/constants/studyReport';
 
 // 안 읽은 알림 배지 — 개수가 바뀔 때마다 '톡' 튀며 시선을 끈다.
 function NotificationBadge({ count }: { count: number }) {
@@ -108,7 +109,7 @@ function MinimalHeader({ title, showBack, showSettings = false }: { title: strin
 }
 
 const TITLES: Record<string, string> = {
-  index: APP_NAME, cards: '학습', review: '복습', community: '커뮤니티', stats: '통계', mypage: 'MY',
+  index: APP_NAME, cards: '학습', review: '복습', community: '커뮤니티', stats: STUDY_REPORT_TITLE, mypage: 'MY',
 };
 
 export default function TabsLayout() {
@@ -131,7 +132,7 @@ export default function TabsLayout() {
       <NoticeBanner />
       <Tabs
       // 뒤로가기 시 '직전에 보던 탭'으로 되돌아가도록 한다(기본값은 항상 첫 탭=홈으로 튕김).
-      // 예: MY → 학습 통계 진입 후 뒤로가기 → 다시 MY 로 자연스럽게 복귀.
+      // 예: MY → 나의 학습 리포트 진입 후 뒤로가기 → 다시 MY 로 자연스럽게 복귀.
       backBehavior="history"
       tabBar={() => null}
       screenOptions={{

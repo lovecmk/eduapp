@@ -1,12 +1,15 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams } from 'expo-router';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { Card } from '../../src/components/ui/Card';
 import { ErrorState } from '../../src/components/ui/ErrorState';
 import { WeeklyChart } from '../../src/components/stats/WeeklyChart';
 import { StatsSectionHeader } from '../../src/components/stats/StatsSectionHeader';
 import { WeaknessSection } from '../../src/components/stats/WeaknessSection';
+import { SegmentedControl } from '../../src/components/ui/SegmentedControl';
+import { REPORT_TABS, reportTabIndex } from '../../src/constants/studyReport';
 import { StatsSkeleton } from '../../src/components/skeletons';
 import { fontMono, fontCute, fontBody } from '../../src/theme/tokens';
 import { getCategoryIcon, getCategoryColor } from '../../src/constants/categories';
@@ -72,6 +75,10 @@ export default function StatsScreen() {
   const c = theme.colors;
   const fs = fontScale;
   const [refreshing, setRefreshing] = useState(false);
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState(() => reportTabIndex(tabParam));
+  // 탭 화면은 살아 있는 채로 다시 열리므로, 새 딥링크 파라미터가 오면 그 탭으로 맞춘다.
+  useEffect(() => { if (tabParam !== undefined) setTab(reportTabIndex(tabParam)); }, [tabParam]);
 
   const { data: stats, isLoading, error, refetch: refetchStats } = useStudyStats();
   const { data: allCards = [], isLoading: cardsLoading, error: cardsError, refetch: refetchAll } = useAllCards();
@@ -123,7 +130,7 @@ export default function StatsScreen() {
   if (queryError && !stats) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <ErrorState message="통계를 불러올 수 없어요" onRetry={() => { refetchStats(); refetchAll(); }} />
+        <ErrorState message="학습 리포트를 불러올 수 없어요" onRetry={() => { refetchStats(); refetchAll(); }} />
       </View>
     );
   }
@@ -133,8 +140,15 @@ export default function StatsScreen() {
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
         contentContainerStyle={{ padding: 20, ...contentColumn }}>
-        {/* 화면은 네 묶음이다 — 학습실적 · 학습분야 · 학습코스 · 취약분야.
-            소제목은 MY 의 '학습 통계' 줄 메뉴 제목과 같은 모양(StatsSectionHeader)이다. */}
+        {/* 나의 학습 리포트 — 두 탭(수강신청과 같은 알약 SegmentedControl)으로 나눈다.
+            학습통계 = 학습실적 · 학습분야 · 학습코스, 학습분석 = 취약분야.
+            소제목은 MY 의 '나의 학습 리포트' 줄 메뉴 제목과 같은 모양(StatsSectionHeader)이다.
+            당겨서 새로고침은 어느 탭에서든 전부 다시 불러온다. */}
+        <View testID="stats-report-tabs" style={{ marginBottom: 14 }}>
+          <SegmentedControl role="tab" options={[...REPORT_TABS]} selectedIndex={tab} onChange={setTab} />
+        </View>
+
+        {tab === 0 && <>
         <StatsSectionHeader first icon="bar-chart-outline" title="학습실적" chip="기록" chipColor="#0EA5E9"
           description="학습한 카드와 연속 기록, 요일별 학습량이에요" />
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
@@ -152,7 +166,7 @@ export default function StatsScreen() {
         {/* 순위·학습 성향처럼 남과 견주는 항목은 여기 두지 않는다 — 통계는 내 기록만 담는다.
 
             분야별 진행에는 **엠블럼 등급**을 함께 건다. MY 의 '엠블럼' 행과 보상 안내
-            ("학습 통계에서 보기")가 이 화면을 가리키는데, 예전에는 여기 엠블럼이 하나도
+            ("나의 학습 리포트에서 보기")가 이 화면을 가리키는데, 예전에는 여기 엠블럼이 하나도
             없어 눌러 들어온 사람이 찾을 것이 없었다. 엠블럼은 분야별 마스터 비율의
             등급이라(🥉30% · 🥈60% · 🥇90%) 이 막대와 같은 숫자를 다른 말로 한 것이다. */}
         <StatsSectionHeader icon="ribbon-outline" title="학습분야" chip="실력" chipColor="#2563EB"
@@ -207,7 +221,10 @@ export default function StatsScreen() {
           </Text>
         </Card>
 
-        <StatsSectionHeader icon="medkit-outline" title="취약분야" chip="보완" chipColor="#E2574C"
+        </>}
+
+        {tab === 1 && <>
+        <StatsSectionHeader first icon="medkit-outline" title="취약분야" chip="보완" chipColor="#E2574C"
           description="어렵다고 고른 카드로 보완할 중분류를 찾아요" />
         <WeaknessSection
           data={weakness.data}
@@ -215,6 +232,7 @@ export default function StatsScreen() {
           isError={weakness.isError}
           onRetry={() => { void refetchWeakness(); }}
         />
+        </>}
 
       </ScrollView>
     </View>

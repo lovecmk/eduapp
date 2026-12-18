@@ -37,7 +37,7 @@ const ITEMS: GuideItem[] = [
     what: '분야별(전기·공정·위험물·현장점검) 내 실력을 보여주는 등급 뱃지예요.',
     how: '해당 분야 카드를 많이 마스터할수록 🥉→🥈→🥇 등급이 올라가요.',
     route: ROUTES.stats,
-    cta: '학습 통계에서 보기',
+    cta: '나의 학습 리포트에서 보기',
   },
   {
     kind: 'collection',

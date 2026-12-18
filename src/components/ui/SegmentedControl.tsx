@@ -7,21 +7,26 @@ export function SegmentedControl({
   options,
   selectedIndex,
   onChange,
+  role = 'button',
 }: {
   options: string[];
   selectedIndex: number;
   onChange: (index: number) => void;
+  /** 'tab' 이면 탭 목록(tablist)·탭(tab, selected 상태)으로 읽힌다 — 화면 안 내용을 바꾸는 탭 전환에 쓴다. */
+  role?: 'button' | 'tab';
 }) {
   const { theme, fontScale } = useTheme();
   const c = theme.colors;
+  const asTabs = role === 'tab';
   return (
-    <View style={[styles.track, { backgroundColor: c.surfaceAlt }]}>
+    <View accessibilityRole={asTabs ? 'tablist' : undefined} style={[styles.track, { backgroundColor: c.surfaceAlt }]}>
       {options.map((opt, i) => {
         const active = i === selectedIndex;
         return (
           <Pressable
             key={opt}
-            accessibilityRole="button"
+            accessibilityRole={asTabs ? 'tab' : 'button'}
+            accessibilityState={asTabs ? { selected: active } : undefined}
             onPress={() => onChange(i)}
             style={[styles.segment, active && { backgroundColor: c.primary }]}
           >

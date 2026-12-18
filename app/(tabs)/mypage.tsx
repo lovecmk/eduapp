@@ -11,6 +11,7 @@ import { TypeChip } from '../../src/components/ui/TypeChip';
 import { RewardsGuideSheet } from '../../src/components/rewards/RewardsGuideSheet';
 import { fontMono, fontCute, fontDisplay, fontBody } from '../../src/theme/tokens';
 import { ROUTES } from '../../src/constants/routes';
+import { STUDY_REPORT_TITLE } from '../../src/constants/studyReport';
 import { useBookmarkStore } from '../../src/store/bookmarkStore';
 import { useCollectionStore, selectPacks } from '../../src/store/collectionStore';
 import { useFactionStore } from '../../src/store/factionStore';
@@ -77,7 +78,7 @@ export default function MyPageScreen() {
         <Ionicons name="chevron-forward" size={18} color={c.primary} />
       </Pressable>
 
-      {/* '학습 통계'·'저장한 카드'는 각각 통계 탭(홈 학습현황 더보기)·컬렉션에서 접근되므로
+      {/* '나의 학습 리포트'·'저장한 카드'는 각각 리포트 화면(홈 학습현황 더보기)·컬렉션에서 접근되므로
           MY 에서는 중복을 덜어 단순화한다. */}
 
       {/* ── 학습 — 하루3분ON 학습운영 요구사항 v1.1 §4(수강신청 · 수강현황 · 학습이력). */}
@@ -103,10 +104,10 @@ export default function MyPageScreen() {
           <Ionicons name="ribbon-outline" size={20} color={c.textPrimary} />
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={{ color: c.textPrimary, fontSize: 15 * fs, fontWeight: '700', fontFamily: fontCute }}>학습 통계</Text>
+              <Text style={{ color: c.textPrimary, fontSize: 15 * fs, fontWeight: '700', fontFamily: fontCute }}>{STUDY_REPORT_TITLE}</Text>
               <TypeChip label="실력" color="#2563EB" />
             </View>
-            <Text style={{ color: c.textSecondary, fontSize: 12, fontFamily: fontCute }}>학습 진도와 분야별 엠블럼을 확인해요</Text>
+            <Text style={{ color: c.textSecondary, fontSize: 12, fontFamily: fontCute }}>학습통계 · 엠블럼과 취약분야 분석을 확인해요</Text>
           </View>
         </View>
         <Ionicons name="chevron-forward" size={18} color={c.primary} />
