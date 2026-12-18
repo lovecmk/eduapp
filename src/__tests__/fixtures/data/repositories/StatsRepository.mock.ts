@@ -3,12 +3,13 @@
 // (실서버 연동 시 GET /inner/api/v1/stats 로 대체 — 담당: 백엔드팀)
 import type { IStatsRepository } from '../../../../domain/repositories/IStatsRepository';
 import type { StudyStats, CategoryBreakdown } from '../../../../domain/models/StudyStats';
+import type { StudyWeakness, WeaknessArea, WeaknessCard, WeaknessLevel, WeaknessRating } from '../../../../domain/models/StudyWeakness';
 import { CARD_SEED } from '../cards.seed';
 import { useCardProgressStore } from '../../../../store/cardProgressStore';
 import { useAuthoredCardsStore } from '../../../../store/authoredCardsStore';
 import { useSrsStore } from '../../../../store/srsStore';
 import { useAttendanceStore } from '../../../../store/attendanceStore';
-import { isDue } from '../../../../domain/srs';
+import { isDue, type SrsCardState } from '../../../../domain/srs';
 import { dateKey } from '../../../../utils/dateKey';
 import { delay } from '../../../../data/repositories/_delay';
 
@@ -120,5 +121,68 @@ export class MockStatsRepository implements IStatsRepository {
         nextLevelIn,
       },
     };
+  }
+
+  /**
+   * 중분류별 취약도(목업) — 서버와 같은 규칙으로 로컬 SRS 상태에서 계산한다.
+   * 마지막 난이도: 어려워요(again)=1 · 보통이에요(hard)=0.5 · 쉬워요였지만 잊은 적 있음=0.25.
+   * 다른 학습자 비교는 기기에 없으므로 peerAvailable=false, 'shared' 판정도 하지 않는다.
+   */
+  async getWeakness(): Promise<StudyWeakness> {
+    await delay(200);
+    const srs = useSrsStore.getState().cards;
+    const allSeed = [...CARD_SEED, ...useAuthoredCardsStore.getState().cards];
+    const ratingOf = (st: SrsCardState): WeaknessRating =>
+      st.lastGrade === 'again' ? 'HARD' : st.lastGrade === 'hard' ? 'NORMAL' : st.lastGrade ? 'EASY' : '';
+    const weightOf = (r: WeaknessRating, lapses: number) => (r === 'HARD' ? 1 : r === 'NORMAL' ? 0.5 : lapses > 0 ? 0.25 : 0);
+
+    const byArea = new Map<string, { group: string; available: number; cards: (WeaknessCard & { w: number; topic: string })[] }>();
+    for (const card of allSeed) {
+      const key = card.subCategory || card.category;
+      const area = byArea.get(key) ?? { group: card.category, available: 0, cards: [] };
+      area.available++;
+      const st = srs[card.id];
+      const rating = st ? ratingOf(st) : '';
+      if (st && rating) {
+        area.cards.push({
+          cardId: card.id, title: card.title, sub: card.topic, rating, reps: st.reps, lapses: st.lapses,
+          ...(st.lastReviewedAt ? { lastReviewedAt: new Date(st.lastReviewedAt).toISOString() } : {}),
+          w: weightOf(rating, st.lapses), topic: card.topic,
+        });
+      }
+      byArea.set(key, area);
+    }
+
+    const order: WeaknessLevel[] = ['weak', 'watch', 'shared', 'ok', 'few'];
+    let learned = 0;
+    const areas: WeaknessArea[] = [...byArea.entries()].map(([name, a]) => {
+      const n = a.cards.length;
+      learned += n;
+      const score = n > 0 ? Math.round((a.cards.reduce((s, c) => s + c.w, 0) / n) * 100) : 0;
+      const level: WeaknessLevel = n < 3 ? 'few' : score >= 50 ? 'weak' : score >= 25 ? 'watch' : 'ok';
+      const subs = new Map<string, typeof a.cards>();
+      for (const c of a.cards) subs.set(c.topic, [...(subs.get(c.topic) ?? []), c]);
+      const lapses = a.cards.reduce((s, c) => s + c.lapses, 0);
+      const reps = a.cards.reduce((s, c) => s + c.reps, 0);
+      return {
+        categoryCd: name, category: name, group: a.group,
+        learned: n, available: a.available,
+        hard: a.cards.filter((c) => c.rating === 'HARD').length,
+        normal: a.cards.filter((c) => c.rating === 'NORMAL').length,
+        easy: a.cards.filter((c) => c.rating === 'EASY').length,
+        reps, lapses, lapseRate: reps > 0 ? lapses / reps : 0, peerRate: 0, gap: 0, score, level,
+        subs: [...subs.entries()].map(([sub, cs]) => ({
+          name: sub, learned: cs.length,
+          hard: cs.filter((c) => c.rating === 'HARD').length,
+          normal: cs.filter((c) => c.rating === 'NORMAL').length,
+          lapses: cs.reduce((s, c) => s + c.lapses, 0),
+          score: Math.round((cs.reduce((s, c) => s + c.w, 0) / cs.length) * 100),
+        })).sort((x, y) => y.score - x.score),
+        cards: [...a.cards].sort((x, y) => y.w - x.w || y.lapses - x.lapses).slice(0, 5)
+          .map(({ w: _w, topic: _t, ...c }) => c),
+      };
+    }).sort((x, y) => order.indexOf(x.level) - order.indexOf(y.level) || y.score - x.score);
+
+    return { supported: true, learned, peerAvailable: false, areas };
   }
 }

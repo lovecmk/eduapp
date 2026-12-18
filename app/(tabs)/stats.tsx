@@ -5,11 +5,13 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 import { Card } from '../../src/components/ui/Card';
 import { ErrorState } from '../../src/components/ui/ErrorState';
 import { WeeklyChart } from '../../src/components/stats/WeeklyChart';
+import { StatsSectionHeader } from '../../src/components/stats/StatsSectionHeader';
+import { WeaknessSection } from '../../src/components/stats/WeaknessSection';
 import { StatsSkeleton } from '../../src/components/skeletons';
 import { fontMono, fontCute, fontBody } from '../../src/theme/tokens';
 import { getCategoryIcon, getCategoryColor } from '../../src/constants/categories';
 import { useAllCards } from '../../src/hooks/useCards';
-import { useStudyStats } from '../../src/hooks/useStats';
+import { useStudyStats, useStudyWeakness } from '../../src/hooks/useStats';
 import { useDailyQuota } from '../../src/hooks/useDailyQuota';
 import { contentColumn } from '../../src/theme/layout';
 import { percent } from '../../src/utils/percent';
@@ -73,12 +75,15 @@ export default function StatsScreen() {
 
   const { data: stats, isLoading, error, refetch: refetchStats } = useStudyStats();
   const { data: allCards = [], isLoading: cardsLoading, error: cardsError, refetch: refetchAll } = useAllCards();
+  // 취약분야는 화면의 나머지를 막지 않는다 — 로딩·오류·미지원을 자기 카드 안에서만 그린다.
+  const weakness = useStudyWeakness();
+  const refetchWeakness = weakness.refetch;
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([refetchStats(), refetchAll()]);
+    await Promise.all([refetchStats(), refetchAll(), refetchWeakness()]);
     setRefreshing(false);
-  }, [refetchStats, refetchAll]);
+  }, [refetchStats, refetchAll, refetchWeakness]);
 
   const categoryStats = useMemo(() => {
     const map = new Map<string, { total: number; learning: number; mastered: number }>();
@@ -128,6 +133,10 @@ export default function StatsScreen() {
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
         contentContainerStyle={{ padding: 20, ...contentColumn }}>
+        {/* 화면은 네 묶음이다 — 학습실적 · 학습분야 · 학습코스 · 취약분야.
+            소제목은 MY 의 '학습 통계' 줄 메뉴 제목과 같은 모양(StatsSectionHeader)이다. */}
+        <StatsSectionHeader first icon="bar-chart-outline" title="학습실적" chip="기록" chipColor="#0EA5E9"
+          description="학습한 카드와 연속 기록, 요일별 학습량이에요" />
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
           <StatTile icon="book" color={c.primary} value={`${stats?.totalLearned ?? 0}장`} label="학습 완료 카드" />
           <StatTile icon="flame" color={c.warning} value={`${stats?.streakDays ?? 0}일`} label="연속 학습" />
@@ -146,6 +155,8 @@ export default function StatsScreen() {
             ("학습 통계에서 보기")가 이 화면을 가리키는데, 예전에는 여기 엠블럼이 하나도
             없어 눌러 들어온 사람이 찾을 것이 없었다. 엠블럼은 분야별 마스터 비율의
             등급이라(🥉30% · 🥈60% · 🥇90%) 이 막대와 같은 숫자를 다른 말로 한 것이다. */}
+        <StatsSectionHeader icon="ribbon-outline" title="학습분야" chip="실력" chipColor="#2563EB"
+          description="분야별 마스터 비율과 엠블럼 등급이에요" />
         <Card style={{ marginBottom: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -175,6 +186,8 @@ export default function StatsScreen() {
           ))}
         </Card>
 
+        <StatsSectionHeader icon="trail-sign-outline" title="학습코스" chip="진도" chipColor="#16A34A"
+          description="전체 카드 중 학습을 마친 비율이에요" />
         <Card style={{ marginBottom: 20 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -193,6 +206,15 @@ export default function StatsScreen() {
             {stats?.totalLearned ?? 0} / {stats?.totalCards ?? 0} 카드 완료
           </Text>
         </Card>
+
+        <StatsSectionHeader icon="medkit-outline" title="취약분야" chip="보완" chipColor="#E2574C"
+          description="어렵다고 고른 카드로 보완할 중분류를 찾아요" />
+        <WeaknessSection
+          data={weakness.data}
+          isLoading={weakness.isLoading}
+          isError={weakness.isError}
+          onRetry={() => { void refetchWeakness(); }}
+        />
 
       </ScrollView>
     </View>

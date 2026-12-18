@@ -7,6 +7,7 @@ import { useAuthStore } from '../../src/store/authStore';
 import { useSettingsStore } from '../../src/store/settingsStore';
 import { Avatar } from '../../src/components/ui/Avatar';
 import { AchievementBadge } from '../../src/components/ui/AchievementBadge';
+import { TypeChip } from '../../src/components/ui/TypeChip';
 import { RewardsGuideSheet } from '../../src/components/rewards/RewardsGuideSheet';
 import { fontMono, fontCute, fontDisplay, fontBody } from '../../src/theme/tokens';
 import { ROUTES } from '../../src/constants/routes';
@@ -181,15 +182,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
     <Text style={{ color: c.textSecondary, fontSize: 12.5 * fs, fontWeight: '800', fontFamily: fontDisplay, marginTop: 18, marginBottom: 2, paddingHorizontal: 2, letterSpacing: 0.2 }}>
       {children}
     </Text>
-  );
-}
-
-/** 보상 성격을 한 단어로 구분하는 색상 태그(실력/수집/달성). */
-function TypeChip({ label, color }: { label: string; color: string }) {
-  return (
-    <View style={{ backgroundColor: color + '1A', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1.5 }}>
-      <Text style={{ color, fontSize: 10.5, fontWeight: '800', fontFamily: fontCute }}>{label}</Text>
-    </View>
   );
 }
 
