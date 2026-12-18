@@ -22,7 +22,8 @@ export function StatsSectionHeader({
   title: string;
   chip: string;
   chipColor: string;
-  description: string;
+  /** 설명 한 줄 — 없으면 제목만 둔다. */
+  description?: string;
   /** 화면 맨 위 소제목은 위 여백을 두지 않는다. */
   first?: boolean;
 }) {
@@ -32,7 +33,7 @@ export function StatsSectionHeader({
     <View
       accessible
       accessibilityRole="header"
-      accessibilityLabel={`${title}, ${chip}. ${description}`}
+      accessibilityLabel={description ? `${title}, ${chip}. ${description}` : `${title}, ${chip}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: first ? 0 : 10, marginBottom: 10, paddingHorizontal: 2 }}>
       <Ionicons name={icon} size={20} color={c.textPrimary} />
       <View style={{ flex: 1 }}>
@@ -40,7 +41,7 @@ export function StatsSectionHeader({
           <Text style={{ color: c.textPrimary, fontSize: 15 * fs, fontWeight: '700', fontFamily: fontCute }}>{title}</Text>
           <TypeChip label={chip} color={chipColor} />
         </View>
-        <Text numberOfLines={1} style={{ color: c.textSecondary, fontSize: 12, fontFamily: fontCute }}>{description}</Text>
+        {description ? <Text numberOfLines={1} style={{ color: c.textSecondary, fontSize: 12, fontFamily: fontCute }}>{description}</Text> : null}
       </View>
     </View>
   );

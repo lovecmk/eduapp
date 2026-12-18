@@ -224,8 +224,7 @@ export default function StatsScreen() {
         </>}
 
         {tab === 1 && <>
-        <StatsSectionHeader first icon="medkit-outline" title="취약분야" chip="보완" chipColor="#E2574C"
-          description="어렵다고 고른 카드로 보완할 중분류를 찾아요" />
+        <StatsSectionHeader first icon="medkit-outline" title="취약분야" chip="보완" chipColor="#E2574C" />
         <WeaknessSection
           data={weakness.data}
           isLoading={weakness.isLoading}

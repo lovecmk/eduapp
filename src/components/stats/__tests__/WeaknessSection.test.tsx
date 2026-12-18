@@ -29,6 +29,11 @@ describe('StatsSectionHeader', () => {
     expect(screen.getByText('보완할 중분류')).toBeTruthy();
     expect(screen.getByRole('header', { name: '취약분야, 보완. 보완할 중분류' })).toBeTruthy();
   });
+
+  it('설명이 없으면 제목과 태그만 둔다', () => {
+    wrap(<StatsSectionHeader icon="medkit-outline" title="취약분야" chip="보완" chipColor="#E2574C" />);
+    expect(screen.getByRole('header', { name: '취약분야, 보완' })).toBeTruthy();
+  });
 });
 
 describe('WeaknessSection', () => {
@@ -63,7 +68,7 @@ describe('WeaknessSection', () => {
 
   it('중분류·등급·점수·건수를 보여 주고 누르면 소분류와 카드를 편다', () => {
     wrap(<WeaknessSection data={report()} isLoading={false} isError={false} onRetry={noop} />);
-    expect(screen.getByText(/어려워요 · 보통이에요로 고른 카드 기준 · 중분류별/)).toBeTruthy();
+    expect(screen.queryByText(/고른 카드 기준/)).toBeNull();
     expect(screen.getByText('전기')).toBeTruthy();
     expect(screen.getByText('위험관리')).toBeTruthy();
     expect(screen.getByText('취약')).toBeTruthy();

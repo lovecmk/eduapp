@@ -235,9 +235,6 @@ export function WeaknessSection({ data, isLoading, isError, onRetry }: {
 
   return (
     <Card style={{ marginBottom: 20 }}>
-      <Text style={{ color: c.textSecondary, fontSize: 11.5 * fs, fontFamily: fontCute, marginBottom: 2 }}>
-        어려워요 · 보통이에요로 고른 카드 기준 · 중분류별 · 학습 {data.learned}장
-      </Text>
       {areas.map((area, i) => (
         <AreaRow
           key={`${area.categoryCd}:${i}`}
