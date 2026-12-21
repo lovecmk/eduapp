@@ -292,6 +292,27 @@ describe.each(['이용재', '원진섭'])('신규 카드 난이도 버튼 (%s)',
       view.unmount(); parallel.mockRestore(); mockCard.type = type; useSrsStore.getState().reset();
     }
   });
+
+  it.each([
+    ['물을 뿌린다', 'WRONG', 1],
+    ['차단기를 내린다', 'CORRECT', 0],
+  ] as const)('앞면 퀴즈에서 %s → 채점과 함께 퀴즈 결과 %s 를 기록한다', (pick, quiz, wrongs) => {
+    useSrsStore.getState().reset();
+    const parallel = jest.spyOn(Animated, 'parallel').mockReturnValue({ start: cb => cb?.({ finished: true }), stop: jest.fn(), reset: jest.fn() });
+    const view = wrap(name);
+    try {
+      fireEvent.press(screen.getByText(pick));
+      fireEvent.press(screen.getByLabelText('카드 뒤집기'));
+      act(() => jest.advanceTimersByTime(400));
+      // 틀렸는데 쉬워요 — 서버 취약 점수에서 '잘못 알고 있음'으로 보는 조합이다
+      fireEvent.press(screen.getByText('쉬워요'));
+      const result = useSrsStore.getState().cards[mockCard.id];
+      expect(result.lastGrade).toBe('easy');
+      expect(result).toMatchObject({ lastQuiz: quiz, quizTries: 1, quizWrongs: wrongs });
+    } finally {
+      view.unmount(); parallel.mockRestore(); useSrsStore.getState().reset();
+    }
+  });
 });
 
 it('완료 버튼 연타와 화면 이탈 후 애니메이션 완료가 중복/늦은 판정을 만들지 않는다', () => {

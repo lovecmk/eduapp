@@ -5,6 +5,7 @@ import {
   type WeaknessArea,
   type WeaknessCard,
   type WeaknessLevel,
+  type WeaknessQuiz,
   type WeaknessRating,
   type WeaknessSub,
 } from '../../domain/models/StudyWeakness';
@@ -43,6 +44,11 @@ function rating(v: unknown): WeaknessRating {
   return s === 'HARD' || s === 'NORMAL' || s === 'EASY' ? s : '';
 }
 
+function quiz(v: unknown): WeaknessQuiz {
+  const s = str(v).toUpperCase();
+  return s === 'CORRECT' || s === 'WRONG' ? s : '';
+}
+
 export class WeaknessMapper {
   static toDomain(dto: WeaknessDTO | null | undefined): StudyWeakness {
     const d = dto && typeof dto === 'object' ? dto : {};
@@ -65,6 +71,8 @@ export class WeaknessMapper {
       hard: count(a.hard),
       normal: count(a.normal),
       easy: count(a.easy),
+      quizCorrect: count(a.quiz_correct),
+      quizWrong: count(a.quiz_wrong),
       reps: count(a.reps),
       lapses: count(a.lapses),
       lapseRate: num(a.lapse_rate),
@@ -83,6 +91,7 @@ export class WeaknessMapper {
       learned: count(s.learned),
       hard: count(s.hard),
       normal: count(s.normal),
+      quizWrong: count(s.quiz_wrong),
       lapses: count(s.lapses),
       score: score(s.score),
     };
@@ -95,6 +104,7 @@ export class WeaknessMapper {
       title: str(c.title) || '제목 없는 카드',
       sub: str(c.sub),
       rating: rating(c.rating),
+      quiz: quiz(c.quiz),
       reps: count(c.reps),
       lapses: count(c.lapses),
       ...(last ? { lastReviewedAt: last } : {}),

@@ -1,10 +1,15 @@
 // 중분류별 개인 취약도 — 통계 화면 '취약분야'.
-// 점수(0~100)는 학습한 카드 한 장당 (어려워요 1 · 보통이에요 0.5 · 쉬워요였지만 잊은 적 있음 0.25)의 평균이다.
+// 점수(0~100)는 학습한 카드 한 장당 '앞면 퀴즈 결과 × 뒷면 자기평가'의 평균이다(서버 service/weakness.go).
+//            어려워요  보통이에요  쉬워요
+//   오답        1        0.85      0.7
+//   정답       0.6       0.3        0
+// 퀴즈가 없는 카드 · 예전 기록은 자기평가만(어려워요 1 · 보통이에요 0.5 · 쉬워요였지만 잊은 적 있음 0.25).
+// 분야는 점수 하나로 판정한다 — 잊은 횟수는 카드 한 장에만 보여 준다.
 
 /**
  * 판정 등급.
- * weak=취약 · watch=주의 · shared=모두 어려워하는 분야(개인 약점이 아니라 콘텐츠가 어려움)
- * ok=양호 · few=학습 카드가 적어(3장 미만) 판단 보류.
+ * weak=취약(점수 50 이상) · watch=주의(25 이상) · ok=양호 · few=학습 카드가 적어(3장 미만) 판단 보류.
+ * shared(모두 어려워하는 분야)는 또래 비교를 그만둔 지금 서버가 보내지 않는다 — 예전 서버 응답만 읽는다.
  */
 export type WeaknessLevel = 'weak' | 'watch' | 'shared' | 'ok' | 'few';
 
@@ -13,12 +18,17 @@ export const WEAKNESS_LEVELS: readonly WeaknessLevel[] = ['weak', 'watch', 'shar
 /** 마지막으로 고른 난이도. 빈 문자열 = 기록 없음. */
 export type WeaknessRating = 'HARD' | 'NORMAL' | 'EASY' | '';
 
+/** 마지막 앞면 퀴즈 결과. 빈 문자열 = 퀴즈가 없거나 기록 없음. */
+export type WeaknessQuiz = 'CORRECT' | 'WRONG' | '';
+
 export interface WeaknessSub {
   /** 소분류 이름 */
   name: string;
   learned: number;
   hard: number;
   normal: number;
+  /** 마지막 퀴즈를 틀린 카드 수 */
+  quizWrong: number;
   lapses: number;
   /** 0~100 */
   score: number;
@@ -29,7 +39,9 @@ export interface WeaknessCard {
   title: string;
   sub: string;
   rating: WeaknessRating;
+  quiz: WeaknessQuiz;
   reps: number;
+  /** 이 카드를 잊은(어려워요를 고른) 횟수 */
   lapses: number;
   lastReviewedAt?: string;
 }
@@ -45,6 +57,9 @@ export interface WeaknessArea {
   hard: number;
   normal: number;
   easy: number;
+  /** 마지막 퀴즈를 맞힌 · 틀린 카드 수(퀴즈 기록이 없는 카드는 세지 않는다) */
+  quizCorrect: number;
+  quizWrong: number;
   reps: number;
   lapses: number;
   lapseRate: number;

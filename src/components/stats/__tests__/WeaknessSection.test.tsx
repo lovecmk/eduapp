@@ -7,10 +7,13 @@ import type { StudyWeakness, WeaknessArea } from '../../../domain/models/StudyWe
 
 const area = (over: Partial<WeaknessArea>): WeaknessArea => ({
   categoryCd: 'E', category: '전기', group: '위험관리',
-  learned: 6, available: 20, hard: 3, normal: 2, easy: 1, reps: 9, lapses: 2,
+  learned: 6, available: 20, hard: 3, normal: 2, easy: 1, quizCorrect: 2, quizWrong: 3, reps: 9, lapses: 2,
   lapseRate: 0.2, peerRate: 0, gap: 0, score: 67, level: 'weak',
-  subs: [{ name: '배선설비', learned: 3, hard: 2, normal: 1, lapses: 1, score: 83 }],
-  cards: [{ cardId: 'c1', title: '누전차단기 점검', sub: '배선설비', rating: 'HARD', reps: 3, lapses: 2 }],
+  subs: [{ name: '배선설비', learned: 3, hard: 2, normal: 1, quizWrong: 2, lapses: 1, score: 83 }],
+  cards: [
+    { cardId: 'c1', title: '누전차단기 점검', sub: '배선설비', rating: 'HARD', quiz: 'WRONG', reps: 3, lapses: 2 },
+    { cardId: 'c2', title: '접지 저항 측정', sub: '배선설비', rating: 'NORMAL', quiz: '', reps: 1, lapses: 0 },
+  ],
   ...over,
 });
 
@@ -66,24 +69,31 @@ describe('WeaknessSection', () => {
     expect(screen.getByText('카드를 학습하고 난이도를 고르면 취약분야를 알려 드려요')).toBeTruthy();
   });
 
-  it('중분류·등급·점수·건수를 보여 주고 누르면 소분류와 카드를 편다', () => {
+  it('분야는 취약 점수만 보여 주고, 누르면 소분류 점수와 카드별 퀴즈 결과 · 판정 · 잊은 횟수를 편다', () => {
     wrap(<WeaknessSection data={report()} isLoading={false} isError={false} onRetry={noop} />);
     expect(screen.queryByText(/고른 카드 기준/)).toBeNull();
     expect(screen.getByText('전기')).toBeTruthy();
     expect(screen.getByText('위험관리')).toBeTruthy();
     expect(screen.getByText('취약')).toBeTruthy();
     expect(screen.getByText('67')).toBeTruthy();
-    expect(screen.getByText('어려워요 3 · 보통 2 · 학습 6/20장')).toBeTruthy();
+    expect(screen.getByText('학습 6/20장')).toBeTruthy();
+    // 분야 줄에는 판정 수 · 잊은 횟수를 늘어놓지 않는다 — 점수 하나로 본다.
+    expect(screen.queryByText(/어려워요 3/)).toBeNull();
     expect(screen.queryByText('누전차단기 점검')).toBeNull();
 
     const row = screen.getByRole('button', { name: /전기, 위험관리, 취약, 취약도 67점/ });
     fireEvent.press(row);
     expect(screen.getByText('소분류')).toBeTruthy();
-    expect(screen.getByLabelText('소분류 배선설비, 취약도 83점, 어려워요 2장, 학습 3장')).toBeTruthy();
-    expect(screen.getByText('어려워요 2 · 83%')).toBeTruthy();
+    expect(screen.getByLabelText('소분류 배선설비, 취약도 83점, 학습 3장')).toBeTruthy();
+    expect(screen.getByText('취약도 83')).toBeTruthy();
     expect(screen.getByText('누전차단기 점검')).toBeTruthy();
-    expect(screen.getByText('잊음 2회')).toBeTruthy();
+    expect(screen.getByLabelText('누전차단기 점검, 배선설비, 퀴즈 오답, 어려워요, 어려워요 누른 횟수 2회')).toBeTruthy();
+    expect(screen.getByText('퀴즈 오답')).toBeTruthy();
+    expect(screen.getByText('어려워요 2회')).toBeTruthy();
     expect(screen.getByText('어려워요')).toBeTruthy();
+    // 퀴즈가 없는 카드(설명형)는 퀴즈 결과를 지어내지 않는다.
+    expect(screen.getByLabelText('접지 저항 측정, 배선설비, 보통이에요')).toBeTruthy();
+    expect(screen.queryByText('퀴즈 정답')).toBeNull();
 
     fireEvent.press(row);
     expect(screen.queryByText('누전차단기 점검')).toBeNull();

@@ -1,5 +1,5 @@
 import type { IProgressRepository, ProgressSnapshot } from '../../domain/repositories/IProgressRepository';
-import type { Grade, SrsCardState } from '../../domain/srs';
+import type { Grade, QuizResult, SrsCardState } from '../../domain/srs';
 import { apiClient } from '../network/ApiClient';
 import { parseDate } from '../mappers/_date';
 import { learningGoal, type LearningGoals } from '../../domain/learningCompletion';
@@ -11,10 +11,16 @@ interface ProgressDTO {
   cards?: Record<string, {
     box?: number; ease?: number; due_at?: string | null; reps?: number;
     lapses?: number; last_grade?: Grade | null; last_reviewed_at?: string | null;
+    last_quiz?: string | null; quiz_tries?: number; quiz_wrongs?: number;
   }>;
   history?: Record<string, string[]>;
   attendance?: Record<string, string>;
   updated_at?: string | null;
+}
+
+/** 서버의 퀴즈 결과 — 아는 두 값만 받고 빈 값 · 모르는 값은 '퀴즈 없음'. */
+function quizOf(raw: string | null | undefined): QuizResult | null {
+  return raw === 'CORRECT' || raw === 'WRONG' ? raw : null;
 }
 
 /** 서버의 ISO 시각을 로컬 SRS 가 쓰는 epoch ms 로 바꾼다(파싱 불가 값은 안전 폴백). */
@@ -46,6 +52,9 @@ export class ProgressRepository implements IProgressRepository {
         lapses: c.lapses ?? 0,
         lastGrade: c.last_grade ?? null,
         lastReviewedAt: c.last_reviewed_at ? toEpoch(c.last_reviewed_at, now) : null,
+        lastQuiz: quizOf(c.last_quiz),
+        quizTries: c.quiz_tries ?? 0,
+        quizWrongs: c.quiz_wrongs ?? 0,
       };
     }
 
@@ -84,6 +93,10 @@ export class ProgressRepository implements IProgressRepository {
       due_at: new Date(state.dueAt).toISOString(),
       reps: state.reps,
       lapses: state.lapses,
+      // 앞면 퀴즈 결과 — 서버 취약 점수(퀴즈 결과 × 자기평가)와 정답률의 재료. 퀴즈가 없으면 빈 값.
+      quiz_result: state.lastQuiz ?? '',
+      quiz_tries: state.quizTries ?? 0,
+      quiz_wrongs: state.quizWrongs ?? 0,
     }, key);
   }
 

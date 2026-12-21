@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { initialState, normalizeGrade, schedule, MAX_BOX, type Grade, type SrsCardState } from '../domain/srs';
+import { initialState, normalizeGrade, schedule, MAX_BOX, type Grade, type QuizResult, type SrsCardState } from '../domain/srs';
 import { dateKey } from '../utils/dateKey';
 import { applyPersonalReviewPolicy } from '../data/network/personalReviewPolicy';
 import { learningGoal, type LearningGoal, type LearningGoals } from '../domain/learningCompletion';
@@ -19,8 +19,11 @@ interface SrsState {
 
   /** 카드 목록의 기본 상태를 보강한다(가짜 이력은 만들지 않는다). */
   ensureSeeded: (cardIds: string[]) => void;
-  /** 채점: 상태 갱신 + 오늘 히스토리 기록. 다음 상태의 box 를 반환. */
-  grade: (cardId: string, grade: Grade, perceivedDifficulty?: SrsCardState['perceivedDifficulty']) => number;
+  /**
+   * 채점: 상태 갱신 + 오늘 히스토리 기록. 다음 상태의 box 를 반환.
+   * quiz 는 이번에 앞면 퀴즈를 맞혔는지(퀴즈가 없는 카드는 생략) — 서버 취약 점수 · 정답률의 재료다.
+   */
+  grade: (cardId: string, grade: Grade, perceivedDifficulty?: SrsCardState['perceivedDifficulty'], quiz?: QuizResult | null) => number;
   getState: (cardId: string) => SrsCardState | undefined;
   /**
    * 서버 스냅샷을 로컬에 병합한다(기기 변경·재설치 후 복원).
@@ -89,9 +92,13 @@ export const useSrsStore = create<SrsState>()(
         if (!get().seeded) set({ seeded: true });
       },
 
-      grade: (cardId, g, perceivedDifficulty) => {
+      grade: (cardId, g, perceivedDifficulty, quiz) => {
         const prev = get().cards[cardId] ?? initialState();
         const next = applyPersonalReviewPolicy(prev, schedule(prev, g), g);
+        // 퀴즈 결과는 이번 학습의 것만 남긴다 — 지난번 결과를 이어 쓰면 풀지 않은 퀴즈를 맞힌 것으로 보낸다.
+        next.lastQuiz = quiz ?? null;
+        next.quizTries = (prev.quizTries ?? 0) + (quiz ? 1 : 0);
+        next.quizWrongs = (prev.quizWrongs ?? 0) + (quiz === 'WRONG' ? 1 : 0);
         const first = firstDecision(prev);
         if (first) { next.firstGrade = first.grade; next.firstReviewedAt = first.at; }
         else if (prev.reps === 0) { next.firstGrade = g; next.firstReviewedAt = next.lastReviewedAt ?? Date.now(); }

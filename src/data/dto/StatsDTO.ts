@@ -32,6 +32,7 @@ export interface WeaknessSubDTO {
   learned?: number | null;
   hard?: number | null;
   normal?: number | null;
+  quiz_wrong?: number | null;
   lapses?: number | null;
   score?: number | null;
 }
@@ -41,6 +42,7 @@ export interface WeaknessCardDTO {
   title?: string | null;
   sub?: string | null;
   rating?: string | null;
+  quiz?: string | null;
   reps?: number | null;
   lapses?: number | null;
   last_reviewed_at?: string | null;
@@ -55,6 +57,8 @@ export interface WeaknessAreaDTO {
   hard?: number | null;
   normal?: number | null;
   easy?: number | null;
+  quiz_correct?: number | null;
+  quiz_wrong?: number | null;
   reps?: number | null;
   lapses?: number | null;
   lapse_rate?: number | null;

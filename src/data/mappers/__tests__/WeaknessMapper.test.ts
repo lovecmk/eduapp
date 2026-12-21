@@ -7,10 +7,10 @@ const full: WeaknessDTO = {
   areas: [
     {
       category_cd: 'E01', category: '전기', group: '위험관리',
-      learned: 6, available: 20, hard: 3, normal: 2, easy: 1, reps: 9, lapses: 2,
+      learned: 6, available: 20, hard: 3, normal: 2, easy: 1, quiz_correct: 2, quiz_wrong: 3, reps: 9, lapses: 2,
       lapse_rate: 0.22, peer_rate: 0.1, gap: 0.12, score: 66.7, level: 'weak',
-      subs: [{ name: '배선', learned: 3, hard: 2, normal: 1, lapses: 1, score: 83 }],
-      cards: [{ card_id: 'c1', title: '누전차단기', sub: '배선', rating: 'HARD', reps: 3, lapses: 2, last_reviewed_at: '2026-12-17T01:00:00Z' }],
+      subs: [{ name: '배선', learned: 3, hard: 2, normal: 1, quiz_wrong: 2, lapses: 1, score: 83 }],
+      cards: [{ card_id: 'c1', title: '누전차단기', sub: '배선', rating: 'HARD', quiz: 'WRONG', reps: 3, lapses: 2, last_reviewed_at: '2026-12-17T01:00:00Z' }],
     },
   ],
 };
@@ -22,9 +22,9 @@ describe('WeaknessMapper.toDomain', () => {
     expect(w.learned).toBe(12);
     expect(w.peerAvailable).toBe(true);
     const a = w.areas[0];
-    expect(a).toMatchObject({ categoryCd: 'E01', category: '전기', group: '위험관리', learned: 6, available: 20, hard: 3, normal: 2, easy: 1, lapseRate: 0.22, score: 66.7, level: 'weak' });
-    expect(a.subs[0]).toEqual({ name: '배선', learned: 3, hard: 2, normal: 1, lapses: 1, score: 83 });
-    expect(a.cards[0]).toEqual({ cardId: 'c1', title: '누전차단기', sub: '배선', rating: 'HARD', reps: 3, lapses: 2, lastReviewedAt: '2026-12-17T01:00:00Z' });
+    expect(a).toMatchObject({ categoryCd: 'E01', category: '전기', group: '위험관리', learned: 6, available: 20, hard: 3, normal: 2, easy: 1, quizCorrect: 2, quizWrong: 3, lapseRate: 0.22, score: 66.7, level: 'weak' });
+    expect(a.subs[0]).toEqual({ name: '배선', learned: 3, hard: 2, normal: 1, quizWrong: 2, lapses: 1, score: 83 });
+    expect(a.cards[0]).toEqual({ cardId: 'c1', title: '누전차단기', sub: '배선', rating: 'HARD', quiz: 'WRONG', reps: 3, lapses: 2, lastReviewedAt: '2026-12-17T01:00:00Z' });
   });
 
   it('null·빈 응답도 빈 보고서로 받는다', () => {
@@ -43,9 +43,10 @@ describe('WeaknessMapper.toDomain', () => {
   });
 
   it('등급·난이도 대소문자를 가리지 않고, 모르는 난이도는 빈 값이다', () => {
-    const w = WeaknessMapper.toDomain({ areas: [{ category: '전기', level: 'WATCH', cards: [{ card_id: 'a', rating: 'normal' }, { card_id: 'b', rating: 'GOOD' }, { card_id: 'c' }] }] } as WeaknessDTO);
+    const w = WeaknessMapper.toDomain({ areas: [{ category: '전기', level: 'WATCH', cards: [{ card_id: 'a', rating: 'normal', quiz: 'maybe' }, { card_id: 'b', rating: 'GOOD' }, { card_id: 'c' }] }] } as WeaknessDTO);
     expect(w.areas[0].level).toBe('watch');
     expect(w.areas[0].cards.map((c) => c.rating)).toEqual(['NORMAL', '', '']);
+    expect(w.areas[0].cards.map((c) => c.quiz)).toEqual(['', '', '']);
     expect(w.areas[0].cards[2].title).toBe('제목 없는 카드');
     expect(w.areas[0].cards[2]).not.toHaveProperty('lastReviewedAt');
   });

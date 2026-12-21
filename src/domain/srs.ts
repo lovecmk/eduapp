@@ -3,6 +3,12 @@
 
 export type Grade = 'again' | 'hard' | 'good' | 'easy';
 
+/**
+ * 앞면 퀴즈 결과(OX · 객관식 · 순서 · 짝 맞추기). 채점과 함께 서버로 보내 취약 점수(퀴즈 결과 × 자기평가)와
+ * 정답률의 재료가 된다. 설명형 카드처럼 퀴즈가 없으면 null.
+ */
+export type QuizResult = 'CORRECT' | 'WRONG';
+
 /** 아는 등급 넷 — 정규화·검증의 정본 목록. */
 const GRADES: readonly Grade[] = ['again', 'hard', 'good', 'easy'];
 
@@ -48,6 +54,11 @@ export interface SrsCardState {
   lapses: number;
   lastGrade: Grade | null;
   lastReviewedAt: number | null;
+  /** 마지막 채점 때의 앞면 퀴즈 결과. 퀴즈가 없었거나 예전 기록이면 null/없음. */
+  lastQuiz?: QuizResult | null;
+  /** 퀴즈를 푼 횟수 · 틀린 횟수(누적) — 정답률의 재료. 예전 기록에는 없다. */
+  quizTries?: number;
+  quizWrongs?: number;
 }
 
 const MIN = 60_000;

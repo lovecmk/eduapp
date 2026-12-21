@@ -6,7 +6,7 @@ import { fontCute, fontMono, fontBody } from '../../theme/tokens';
 import { Card } from '../ui/Card';
 import { Skeleton } from '../ui/Skeleton';
 import { getCategoryColor, getCategoryIcon } from '../../constants/categories';
-import type { StudyWeakness, WeaknessArea, WeaknessLevel, WeaknessRating } from '../../domain/models/StudyWeakness';
+import type { StudyWeakness, WeaknessArea, WeaknessLevel, WeaknessQuiz, WeaknessRating } from '../../domain/models/StudyWeakness';
 
 /** 처음에 보여 줄 중분류 수 — 나머지는 '전체 보기'로 편다. */
 export const WEAKNESS_VISIBLE = 5;
@@ -37,6 +37,9 @@ const RATING_LABEL: Record<WeaknessRating, string> = {
   EASY: '쉬워요',
   '': '기록 없음',
 };
+
+/** 앞면 퀴즈 결과 — 퀴즈가 없는 카드(설명형)는 표시하지 않는다. */
+const QUIZ_LABEL: Record<WeaknessQuiz, string> = { CORRECT: '퀴즈 정답', WRONG: '퀴즈 오답', '': '' };
 
 /** 서버의 중분류 이름(전기 등)은 앱의 4분야 키와 다르다 — 맞으면 쓰고, 아니면 대분류로, 그래도 없으면 중립. */
 function areaVisual(area: WeaknessArea, c: Colors) {
@@ -76,7 +79,8 @@ function AreaRow({ area, peerAvailable, expanded, onToggle, last }: {
   const visual = areaVisual(area, c);
   const color = levelColor(area.level, c);
   const score = pct(area.score);
-  const counts = `어려워요 ${area.hard} · 보통 ${area.normal} · 학습 ${area.learned}/${area.available}장`;
+  // 분야는 취약 점수 하나로 본다(점수 = 퀴즈 결과 × 자기평가). 판정 수 · 잊은 횟수는 카드 한 장에만 보여 준다.
+  const counts = `학습 ${area.learned}/${area.available}장`;
   const hasDetail = area.subs.length > 0 || area.cards.length > 0;
 
   return (
@@ -121,10 +125,10 @@ function AreaRow({ area, peerAvailable, expanded, onToggle, last }: {
               <Text style={{ color: c.textPrimary, fontSize: 11.5 * fs, fontWeight: '700', fontFamily: fontCute, marginBottom: 6 }}>소분류</Text>
               {area.subs.map((sub, i) => (
                 <View key={`${sub.name}-${i}`} style={{ marginBottom: 7 }}
-                  accessible accessibilityLabel={`소분류 ${sub.name}, 취약도 ${pct(sub.score)}점, 어려워요 ${sub.hard}장, 학습 ${sub.learned}장`}>
+                  accessible accessibilityLabel={`소분류 ${sub.name}, 취약도 ${pct(sub.score)}점, 학습 ${sub.learned}장`}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginBottom: 3 }}>
                     <Text numberOfLines={1} style={{ color: c.textPrimary, fontSize: 11.5 * fs, fontFamily: fontCute, flexShrink: 1 }}>{sub.name}</Text>
-                    <Text style={{ color: c.textSecondary, fontSize: 10.5 * fs, fontFamily: fontMono }}>어려워요 {sub.hard} · {pct(sub.score)}%</Text>
+                    <Text style={{ color: c.textSecondary, fontSize: 10.5 * fs, fontFamily: fontMono }}>취약도 {pct(sub.score)}</Text>
                   </View>
                   <ScoreBar score={sub.score} color={color} height={4} />
                 </View>
@@ -138,7 +142,7 @@ function AreaRow({ area, peerAvailable, expanded, onToggle, last }: {
                 const ratingColor = card.rating === 'HARD' ? c.error : card.rating === 'NORMAL' ? c.warning : c.textSecondary;
                 return (
                   <View key={card.cardId} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}
-                    accessible accessibilityLabel={`${card.title}${card.sub ? `, ${card.sub}` : ''}, ${RATING_LABEL[card.rating]}${card.lapses > 0 ? `, 잊음 ${card.lapses}회` : ''}`}>
+                    accessible accessibilityLabel={`${card.title}${card.sub ? `, ${card.sub}` : ''}${card.quiz ? `, ${QUIZ_LABEL[card.quiz]}` : ''}, ${RATING_LABEL[card.rating]}${card.lapses > 0 ? `, 어려워요 누른 횟수 ${card.lapses}회` : ''}`}>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={2} style={{ color: c.textPrimary, fontSize: 12 * fs, fontFamily: fontCute }}>{card.title}</Text>
                       {!!card.sub && (
@@ -146,9 +150,12 @@ function AreaRow({ area, peerAvailable, expanded, onToggle, last }: {
                       )}
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
+                      {!!card.quiz && (
+                        <Text style={{ color: card.quiz === 'WRONG' ? c.error : c.success, fontSize: 10.5 * fs, fontWeight: '800', fontFamily: fontCute }}>{QUIZ_LABEL[card.quiz]}</Text>
+                      )}
                       <Text style={{ color: ratingColor, fontSize: 10.5 * fs, fontWeight: '800', fontFamily: fontCute }}>{RATING_LABEL[card.rating]}</Text>
                       {card.lapses > 0 && (
-                        <Text style={{ color: c.textSecondary, fontSize: 10 * fs, fontFamily: fontMono }}>잊음 {card.lapses}회</Text>
+                        <Text style={{ color: c.textSecondary, fontSize: 10 * fs, fontFamily: fontMono }}>어려워요 {card.lapses}회</Text>
                       )}
                     </View>
                   </View>

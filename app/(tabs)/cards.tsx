@@ -47,7 +47,7 @@ import { useCollectionStore } from '../../src/store/collectionStore';
 import { useSrsStore } from '../../src/store/srsStore';
 import { CARD_RATINGS, ratingOf, type CardRating } from '../../src/domain/cardRating';
 import { useDifficultyVote } from '../../src/hooks/useDifficultyPoll';
-import { predictLabel, initialState, type Grade } from '../../src/domain/srs';
+import { predictLabel, initialState, type Grade, type QuizResult } from '../../src/domain/srs';
 import { personalReviewHint } from '../../src/data/network/personalReviewPolicy';
 import { safeInternalPath } from '../../src/utils/safeRoute';
 import { getSessionEpoch } from '../../src/data/network/sessionEpoch';
@@ -146,6 +146,8 @@ function CardsContent() {
   const alive = useIsMounted();
   // 퀴즈형(ox/choice) 앞면 정답 선택 상태.
   const [quizPick, setQuizPick] = useState<number | null>(null);
+  // 이 카드의 앞면 퀴즈 결과 — 채점(난이도 선택) 때 함께 기록해 서버 취약 점수(퀴즈 결과 × 자기평가)에 쓴다.
+  const pendingQuiz = useRef<QuizResult | null>(null);
   const [quizRevealed, setQuizRevealed] = useState(false);
   /**
    * 퀴즈 앞면 스크롤 영역 — 채점 직후 피드백 자리로 데려다주려고 잡아 둔다.
@@ -342,6 +344,7 @@ function CardsContent() {
     completedReviewCards.current.clear();
     reviewPageIndex.current = 0;
     setQuizPick(null);
+    pendingQuiz.current = null;
     setQuizRevealed(false);
     setExiting(false);
     actionLocked.current = false;
@@ -428,6 +431,7 @@ function CardsContent() {
   const handleQuizPick = useCallback((i: number) => {
     if (reviewPageIndex.current !== index || quizRevealed || !card) return;
     const correct = i === (card.answerIndex ?? 0);
+    pendingQuiz.current = correct ? 'CORRECT' : 'WRONG';
     setQuizPick(i);
     setQuizRevealed(true);
     notify(correct);
@@ -436,6 +440,7 @@ function CardsContent() {
   // 순서·짝 맞추기 — '정답 확인'을 누르면 채점 결과만 받는다(뒤집기·넘기기 허용, 햅틱).
   const handleArrangeResult = useCallback((correct: boolean) => {
     if (reviewPageIndex.current !== index || quizRevealed || !card) return;
+    pendingQuiz.current = correct ? 'CORRECT' : 'WRONG';
     setQuizRevealed(true);
     notify(correct);
   }, [quizRevealed, card, index]);
@@ -498,7 +503,7 @@ function CardsContent() {
       // 언제 다시 만나는지 알아야 난이도 선택이 의미 있는 선택이 된다.
       const prevState = useSrsStore.getState().cards[card.id] ?? initialState();
       setNextReviewHint(personalReviewHint(prevState, g) ?? predictLabel(prevState, g));
-      srsGrade(card.id, g, pendingPerception.current);
+      srsGrade(card.id, g, pendingPerception.current, isQuizType(card.type) ? pendingQuiz.current : null);
       pendingPerception.current = '';
       // 신규 카드 한 장을 마치면 하루 상한 사용량에도 집계(복습은 상한과 무관).
       if (!isReviewSession && !isFocusMode && card.status === 'new') recordNewLearned(1);
@@ -508,6 +513,7 @@ function CardsContent() {
       useCollectionStore.getState().addStudyProgress(1);
     }
     setQuizPick(null);
+    pendingQuiz.current = null;
     setQuizRevealed(false);
     resetCardAnims();
     enterAnim.setValue(0); // 다음 카드는 등장 애니메이션이 재생되도록 숨긴 상태에서 시작.
@@ -540,6 +546,7 @@ function CardsContent() {
     setNextReviewHint(null);
     setSolveHint(false);
     setQuizPick(null);
+    pendingQuiz.current = null;
     setQuizRevealed(false);
     resetCardAnims();
     raiseCardShadow();
@@ -745,6 +752,7 @@ function CardsContent() {
     setFinished(false);
     setExiting(false);
     setQuizPick(null);
+    pendingQuiz.current = null;
     setQuizRevealed(false);
     resetCardAnims();
     progressAnim.setValue(0);
