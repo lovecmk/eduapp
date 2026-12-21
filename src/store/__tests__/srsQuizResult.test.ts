@@ -52,3 +52,27 @@ describe('앞면 퀴즈 결과 기록', () => {
     expect(snap.cards.c).toMatchObject({ lastQuiz: null, quizTries: 0 });
   });
 });
+
+describe('서버 스냅샷 병합', () => {
+  it('같은 학습인데 서버에 퀴즈 기록이 없으면(퀴즈 결과를 받기 전 서버) 기기의 퀴즈 결과를 지킨다', () => {
+    useSrsStore.getState().grade('c', 'easy', 'EASY', 'WRONG');
+    const local = useSrsStore.getState().cards.c;
+    const { lastQuiz: _q, quizTries: _t, quizWrongs: _w, ...withoutQuiz } = local;
+    useSrsStore.getState().applyServer({ cards: { c: { ...withoutQuiz, lastQuiz: null, quizTries: 0, quizWrongs: 0 } }, history: {} });
+    expect(useSrsStore.getState().cards.c).toMatchObject({ lastQuiz: 'WRONG', quizTries: 1, quizWrongs: 1 });
+  });
+
+  it('서버에 더 나중 학습이 있으면 서버 값을 따른다', () => {
+    useSrsStore.getState().grade('c', 'easy', 'EASY', 'WRONG');
+    const local = useSrsStore.getState().cards.c;
+    useSrsStore.getState().applyServer({ cards: { c: { ...local, reps: local.reps + 1, lastReviewedAt: (local.lastReviewedAt ?? 0) + 1000, lastQuiz: null, quizTries: 0, quizWrongs: 0 } }, history: {} });
+    expect(useSrsStore.getState().cards.c).toMatchObject({ lastQuiz: null, quizTries: 0 });
+  });
+
+  it('같은 학습에 서버도 퀴즈 기록이 있으면 서버 값을 따른다', () => {
+    useSrsStore.getState().grade('c', 'easy', 'EASY', 'WRONG');
+    const local = useSrsStore.getState().cards.c;
+    useSrsStore.getState().applyServer({ cards: { c: { ...local, lastQuiz: 'CORRECT', quizTries: 3, quizWrongs: 0 } }, history: {} });
+    expect(useSrsStore.getState().cards.c).toMatchObject({ lastQuiz: 'CORRECT', quizTries: 3, quizWrongs: 0 });
+  });
+});

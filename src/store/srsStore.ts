@@ -52,6 +52,19 @@ function sanitizeRemote(remote: SrsCardState): SrsCardState {
   return grade === remote.lastGrade ? remote : { ...remote, lastGrade: grade };
 }
 
+/**
+ * 같은 학습(같은 시각)인데 서버에 퀴즈 기록이 없으면 기기의 퀴즈 결과를 남긴다. 퀴즈 결과를 받기 전 서버는
+ * 그 칸을 보내지 않고, 시각이 같으면 서버 쪽이 이기므로 그대로 두면 기기의 퀴즈 기록이 지워진다.
+ */
+function keepLocalQuiz(merged: SrsCardState, local: SrsCardState): SrsCardState {
+  const sameStudy = merged !== local && merged.lastReviewedAt != null && merged.lastReviewedAt === local.lastReviewedAt;
+  const serverHasNone = !merged.lastQuiz && !merged.quizTries;
+  const localHas = !!local.lastQuiz || (local.quizTries ?? 0) > 0;
+  return sameStudy && serverHasNone && localHas
+    ? { ...merged, lastQuiz: local.lastQuiz ?? null, quizTries: local.quizTries ?? 0, quizWrongs: local.quizWrongs ?? 0 }
+    : merged;
+}
+
 function newerSrs(a: SrsCardState, b: SrsCardState): SrsCardState {
   const at = a.lastReviewedAt ?? 0;
   const bt = b.lastReviewedAt ?? 0;
@@ -120,7 +133,7 @@ export const useSrsStore = create<SrsState>()(
         for (const [id, raw] of Object.entries(cards)) {
           const remote = sanitizeRemote(raw);
           const local = localCards[id];
-          const newest = local ? newerSrs(local, remote) : remote;
+          const newest = local ? keepLocalQuiz(newerSrs(local, remote), local) : remote;
           const first = local ? firstDecision(local) : undefined;
           mergedCards[id] = first ? { ...newest, firstGrade: first.grade, firstReviewedAt: first.at } : newest;
         }

@@ -173,7 +173,7 @@
 ```jsonc
 {
   "streak_days": 5, "best_streak": 12, "total_learned": 130, "total_cards": 300,
-  "accuracy_rate": 82,          // 0~100 (클라이언트가 0~1 로 정규화)
+  "accuracy_rate": 82,          // 0~100 (클라이언트가 0~1 로 정규화). 퀴즈 기록이 있으면 퀴즈 정답률, 없으면 학습 대비 잊지 않은 비율
   "due_today": 4,
   "weekly": [{ "label": "월", "count": 3 }],
   "category_breakdown": [{ "category": "전기 위험", "total": 10, "mastered": 4, "accuracy": 70 }],
@@ -333,7 +333,9 @@ Idempotency-Key: attendance:2026-7-25
       "due_at": "2026-08-01T00:00:00.000Z",
       "reps": 3, "lapses": 1,
       "last_grade": "good",        // again | hard | good | easy
-      "last_reviewed_at": "2026-07-25T09:00:00.000Z"
+      "last_reviewed_at": "2026-07-25T09:00:00.000Z",
+      "last_quiz": "WRONG",        // 마지막 앞면 퀴즈 결과 CORRECT | WRONG | ""(퀴즈 없음·옛 기록)
+      "quiz_tries": 2, "quiz_wrongs": 1  // 퀴즈 푼 · 틀린 횟수 누계
     }
   },
   "history": { "2026-7-25": ["c-001", "c-002"] },  // 날짜키 → 그날 학습한 카드
@@ -347,8 +349,11 @@ Idempotency-Key: attendance:2026-7-25
 ```jsonc
 // POST /inner/api/v1/progress/grade   (Idempotency-Key: grade:<cardId>:<lastReviewedAt>)
 { "card_id": "c-001", "grade": "good", "box": 2, "ease": 2.56,
-  "due_at": "2026-08-01T00:00:00.000Z", "reps": 3, "lapses": 1 }
-// → 200 (본문 무관)
+  "due_at": "2026-08-01T00:00:00.000Z", "reps": 3, "lapses": 1,
+  "quiz_result": "WRONG",          // 이번 학습의 앞면 퀴즈 결과 CORRECT | WRONG | ""(설명형 등 퀴즈 없음)
+  "quiz_tries": 2, "quiz_wrongs": 1 }  // 앱이 센 누계(개인화 경로는 서버가 이벤트로 다시 센다)
+// → 200 (본문 무관). 모르는 quiz_result 는 퀴즈 없음으로 받는다.
+// 취약 점수(GET /inner/api/v1/stats/weakness)는 카드별 '퀴즈 결과 × 자기평가'로 계산한다(서버 service/weakness.go).
 
 // POST /inner/api/v1/progress/attendance   (Idempotency-Key: attendance:<dayKey>)
 { "day": "2026-7-25" }
