@@ -252,5 +252,6 @@
 
 ## 14. 웹 서비스 (브릿지 도메인에 앱 올리기)
 
-정적 파일 서빙·쿠키 인증 확인·속도 제한 기준·SSO 제안은 [WEB_DEPLOY.md](./WEB_DEPLOY.md) §1 에 모았다.
-새 API 가 없어도 웹은 돈다. SSO(`POST /auth/bridge-session`)만 새 개발이고, 앱 쪽도 형식이 정해진 뒤 붙인다.
+웹은 **브릿지에 로그인한 사람만** 쓴다. 필수 API 는 `POST /inner/api/v1/auth/bridge-session` 하나이고 앱은 이미
+연결돼 있다(배포 전에는 웹에 "준비하고 있어요" 가 뜬다). 계약·속도 제한·프론트 메뉴는
+[WEB_DEPLOY.md](./WEB_DEPLOY.md) §1 에 있다. 모바일 앱에는 영향이 없다.

@@ -73,6 +73,9 @@ Preserve the API canonical taxonomy_category_cd/nm separately from the four lear
 The web build is hosted on the same domain as the KFPA bridge platform (see docs/WEB_DEPLOY.md), so
 localStorage, Cache Storage and service workers are shared. Import AsyncStorage only from
 `src/data/storage/appStorage` (web keys get the `d3m:` prefix) and never clear domain-wide storage.
+The web build has no login form: `BridgeGate` exchanges the bridge session cookie through
+`POST /auth/bridge-session` (`src/data/network/bridgeAuth.ts`), stores no refresh token, and fails closed when the
+bridge cannot confirm the user. Native auth must stay unaffected (`bridgeAuth.enabled` is false there).
 Render card photos with `components/ui/CardImage`, which renews an expired token once. Keep
 `app.json`/`app.config.js` unchanged for web-only needs: they feed the OTA native hash. Use
 `npm run build:web -- --base /path` for another path. After web-facing changes run

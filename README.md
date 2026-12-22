@@ -152,7 +152,7 @@ OTA만 실패하면 버전을 올리지 않고 `npm run release:ota -- vX.Y.Z-SH
 
 ## 웹 서비스
 
-브릿지 플랫폼과 같은 도메인의 하위 경로에 올린다. `npm run build:web` 으로 배포본(`dist-web/`)을 만들고
+브릿지에 로그인한 사람만 쓰는 웹 배포본이다. 브릿지와 같은 도메인의 하위 경로에 올린다. `npm run build:web` 으로 배포본(`dist-web/`)을 만들고
 `npm run test:web-host -- dist-web` 으로 점검한다. 서버·브릿지 쪽 할 일과 nginx 설정은
 [docs/WEB_DEPLOY.md](./docs/WEB_DEPLOY.md)에 있다.
 

@@ -2,6 +2,7 @@
  * 플랫폼과 같은 도메인의 하위 경로에서 웹 앱이 안전하게 도는가.
  *
  *   npm run build:web && npm run test:web-host -- dist-web
+ *   (--auth login 으로 만든 배포본이면 브릿지 전용 검사 대신 자체 로그인 검사를 한다)
  *
  * 한 서버가 플랫폼 페이지(/)·앱(/eduapp)·API 를 함께 제공하고, 토큰을 실제로 만료·회전시킨다.
  * 운영 서버에는 아무것도 보내지 않는다. 설치된 브라우저를 쓰려면 QA_CHROMIUM 에 경로를 준다.
@@ -24,6 +25,7 @@ const users = Object.fromEntries(['u1', 'u2'].map(id => [id, { id, user_nm: '점
 const card = i => ({ id: 'c' + i, category_cd: 'FIELD', sub_category_nm: '전기', title_txt: '분전반 ' + i, image_url: `${API}/cards/images/p${i}`, format_nm: '기초용어형', card_type_cd: 'EXPLANATION', question_txt: '가장 먼저 확인할 위험은?', answer_txt: '충전부 노출', principle_txt: '감전 위험', conclusion_txt: '문을 닫습니다', improvement_txt: '잠금장치', note_txt: '참고', status_cd: 'NEW', difficulty_cd: 'EASY', study_seconds: 30, due_at: null });
 const cards = [1, 2, 3, 4].map(card);
 const photo = readFileSync(resolve('assets/img/4.jpg'));
+let bridgeStatus = 0, sessionCalls = 0;
 let serial = 0, refreshes = 0, rejectedRefreshes = 0, remoteBuild = 0;
 const access = new Map(), refresh = new Map(), versionPaths = new Set();
 const issue = id => { const n = ++serial; access.set('a' + n, id); refresh.set('r' + n, id); return { access_token: 'a' + n, refresh_token: 'r' + n }; };
@@ -44,6 +46,15 @@ const server = createServer(async (req, res) => {
     const route = path.slice(API.length);
     let raw = ''; for await (const chunk of req) raw += chunk;
     if (route === '/config' || route === '/health') return json(200, { status: 'ok', maintenance_yn: false });
+    if (route === '/auth/bridge-session') {
+      sessionCalls++;
+      if (bridgeStatus) return json(bridgeStatus, { message: bridgeStatus === 403 ? '이용이 정지된 계정입니다.' : '' });
+      // docs/WEB_DEPLOY.md 의 서버 규칙: POST + 전용 헤더 + 같은 Origin + 브릿지 세션 쿠키
+      if (req.method !== 'POST' || req.headers['x-requested-with'] !== 'daily3min-web' || req.headers.origin !== origin) return json(403, {});
+      const id = /(?:^|; )bridge_sid=(\w+)/.exec(req.headers.cookie ?? '')?.[1];
+      if (!users[id]) return json(401, { message: '' });
+      return json(200, { access_token: issue(id).access_token, user: users[id] });
+    }
     if (route === '/auth/login') return json(200, { ...issue(JSON.parse(raw).username ?? JSON.parse(raw).user_id ?? JSON.parse(raw).id ?? 'u1'), user: users.u2 });
     if (route === '/auth/refresh') {
       const token = JSON.parse(raw).refresh_token, id = refresh.get(token);
@@ -76,17 +87,19 @@ const browser = await chromium.launch({ executablePath: process.env.QA_CHROMIUM 
 const errors = [], checks = [];
 const pass = name => { checks.push(name); console.log('✓ ' + name); };
 /** 플랫폼에 이미 로그인한 브라우저 — 흔한 이름의 키를 플랫폼이 먼저 쓰고 있다. */
+const signInBridge = (context, id) => id ? context.addCookies([{ name: 'bridge_sid', value: id, url: origin, httpOnly: true, sameSite: 'Lax' }]) : context.clearCookies();
 async function visitor(id, viewport = { width: 1366, height: 800 }) {
   const context = await browser.newContext({ viewport, locale: 'ko-KR' });
   context.setDefaultTimeout(8000);
   const first = await context.newPage();
   await first.goto(origin + '/');
-  const tokens = id ? issue(id) : null;
+  await signInBridge(context, id);
+  const tokens = id && !bridgeOnly ? issue(id) : null;
   await first.evaluate(([user, tokens]) => {
     for (const key of ['accessToken', 'refreshToken', 'notifications', 'collection']) localStorage.setItem(key, 'platform-' + key);
     if (!user) return;
     const put = (key, value) => localStorage.setItem('d3m:' + key, typeof value === 'string' ? value : JSON.stringify(value));
-    put('accessToken', tokens.access_token); put('refreshToken', tokens.refresh_token); put('cachedUser', user); put('session-owner-id', user.id);
+    if (tokens) { put('accessToken', tokens.access_token); put('refreshToken', tokens.refresh_token); put('cachedUser', user); put('session-owner-id', user.id); }
     put('faction', { state: { faction: 'frost' }, version: 0 });
     for (const id of ['u1', 'u2']) put(`daily-learning-welcome:v1:${id}`, { day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 });
   }, [id ? users[id] : null, tokens]);
@@ -100,6 +113,16 @@ async function visitor(id, viewport = { width: 1366, height: 800 }) {
   };
   return { context, open };
 }
+/** 이 배포본이 브릿지 전용인가 — 로그인하지 않은 채 열어 보면 안다. */
+let bridgeOnly = false;
+{
+  const context = await browser.newContext(); const page = await context.newPage();
+  await page.goto(origin + base + '/');
+  await page.getByTestId('bridge-gate').or(page.getByRole('button', { name: '로그인', exact: true })).first().waitFor();
+  bridgeOnly = await page.getByTestId('bridge-gate').count() > 0;
+  await context.close();
+}
+const gate = page => page.getByTestId('bridge-gate').waitFor();
 const platformIntact = page => page.evaluate(() => ['accessToken', 'refreshToken', 'notifications', 'collection'].every(k => localStorage.getItem(k) === 'platform-' + k));
 const bar = page => page.getByTestId('app-tab-bar');
 const loadedPhotos = page => page.waitForFunction(() => [...document.images].some(i => i.src.startsWith('blob:') && i.naturalWidth > 0));
@@ -139,7 +162,7 @@ try {
     await Promise.all([page, second].map(p => p.reload()));
     await Promise.all([page, second].map(async p => { await bar(p).waitFor(); await loadedPhotos(p); }));
     assert.equal(rejectedRefreshes, b, `${round}번째: 두 탭이 같은 refresh 토큰을 써서 거절당함`);
-    assert.equal(refreshes - a, 1, `${round}번째: 갱신 ${refreshes - a}회`);
+    if (!bridgeOnly) assert.equal(refreshes - a, 1, `${round}번째: 갱신 ${refreshes - a}회`);
   }
   pass('두 탭이 동시에 만료돼도 갱신은 한 번 · 로그인 유지');
 
@@ -149,6 +172,40 @@ try {
   assert.equal(await second.getByText('이미지를 불러올 수 없어요').count(), 0);
   pass('토큰 만료 뒤 여는 사진도 갱신해 표시');
 
+  if (bridgeOnly) {
+    assert.equal(refreshes, 0); assert.equal(await page.evaluate(() => localStorage.getItem('d3m:refreshToken')), null);
+    await page.evaluate(() => localStorage.setItem('d3m:bookmarks', JSON.stringify({ state: { ids: ['c1'] }, version: 1 })));
+    // 브릿지 계정이 바뀐 뒤 열려 있던 화면의 토큰이 만료된다 → 앞사람으로 이어 쓰지 않고 새 사람으로 다시 연다.
+    await signInBridge(context, 'u2'); access.clear();
+    await second.goto(origin + base + '/contents'); await bar(second).waitFor();
+    await page.waitForFunction(() => localStorage.getItem('d3m:session-owner-id') === 'u2');
+    await page.waitForTimeout(500); await bar(page).waitFor();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('d3m:cachedUser')).id), 'u2');
+    assert(!(await page.evaluate(() => localStorage.getItem('d3m:bookmarks') ?? '')).includes('c1'), '앞사람 기록이 남음');
+    pass('브릿지 계정이 바뀌면 앞사람 기록을 비우고 새 사람으로 시작');
+
+    // 쓰는 도중 브릿지에서 로그아웃 → 토큰이 만료되는 순간 끝난다
+    await signInBridge(context, null); access.clear();
+    await second.getByText('가장 먼저 확인할 위험은?').first().click({ timeout: 1000 }).catch(() => {}); // 배경 요청이 먼저 끝낼 수도 있다
+    await gate(second);
+    pass('브릿지에서 로그아웃하면 열려 있던 화면도 끝남');
+
+    // 다른 탭에서 브릿지에 로그인하고 돌아온다
+    await signInBridge(context, 'u1');
+    await second.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await bar(second).waitFor();
+    pass('브릿지에 로그인하고 돌아오면 저절로 입장');
+
+    // 브릿지 로그아웃 버튼이 앱 토큰을 지우면 만료를 기다리지 않고 바로 끝난다(문서의 한 줄)
+    await signInBridge(context, null);
+    const platform = await context.newPage(); await platform.goto(origin + '/');
+    await second.waitForFunction(() => localStorage.getItem('d3m:accessToken'));
+    await platform.evaluate(() => localStorage.removeItem('d3m:accessToken'));
+    await gate(second); await platform.close();
+    pass('브릿지 로그아웃 연동 한 줄로 즉시 종료');
+    await signInBridge(context, 'u1'); await second.reload(); await bar(second).waitFor();
+    assert(await platformIntact(second));
+  } else {
   // 다른 탭에서 다른 사람으로 로그인
   await page.evaluate(([user, tokens]) => {
     localStorage.setItem('d3m:accessToken', tokens.access_token); localStorage.setItem('d3m:refreshToken', tokens.refresh_token);
@@ -157,19 +214,46 @@ try {
   await second.waitForEvent('load');
   await bar(second).waitFor();
   pass('다른 탭에서 계정이 바뀌면 이 탭도 다시 시작');
+  }
 
   await second.goto(origin + base + '/settings');
   await bar(second).waitFor();
   assert.equal(await second.getByText('생체인증 잠금', { exact: true }).count(), 0);
   await second.getByText(/초기화/).last().click();
   await second.getByRole('button', { name: /초기화/ }).last().click();
-  await second.getByRole('button', { name: '로그인', exact: true }).waitFor();
+  if (bridgeOnly) {
+    // 브릿지에는 로그인돼 있으니 초기화 뒤 곧바로 다시 열린다(기록은 서버에 있다).
+    await second.waitForURL(url => !url.pathname.endsWith('/settings')); await bar(second).waitFor();
+  } else {
+    await second.getByRole('button', { name: '로그인', exact: true }).waitFor();
+    assert.equal(await second.evaluate(() => localStorage.getItem('d3m:accessToken')), null);
+    await page.getByRole('button', { name: '로그인', exact: true }).waitFor();
+  }
   assert(await platformIntact(second), '플랫폼 저장소가 지워짐');
-  assert.equal(await second.evaluate(() => localStorage.getItem('d3m:accessToken')), null);
-  await page.getByRole('button', { name: '로그인', exact: true }).waitFor();
-  pass('데이터 초기화·로그아웃이 플랫폼 로그인 정보를 건드리지 않고 다른 탭도 로그아웃');
-  await second.screenshot({ path: resolve(out, 'login-desktop.png') });
+  pass('데이터 초기화가 플랫폼 로그인 정보를 건드리지 않음');
   await context.close();
+
+  if (bridgeOnly) {
+    const outsider = await visitor(null);
+    for (const path of ['/', '/settings', '/content/c1', '/login', '/signup']) {
+      const p = await outsider.open(path); await gate(p);
+      assert.equal(await p.locator('input').count(), 0, path + ' 에 입력칸이 있음');
+      assert.equal(await bar(p).count(), 0);
+      if (path !== '/') { await p.close(); continue; }
+      await p.getByText('브릿지에서 이용할 수 있어요').waitFor();
+      await p.waitForTimeout(500); await p.screenshot({ path: resolve(out, 'gate-desktop.png') });
+      const calls = sessionCalls; await p.waitForTimeout(1500);
+      assert.equal(sessionCalls, calls, '입구가 서버에 되풀이해 묻는다');
+      for (const [status, text] of [[403, '이용이 정지된 계정입니다.'], [404, '웹 서비스를 준비하고 있어요'], [503, '브릿지에 연결하지 못했어요']]) {
+        bridgeStatus = status; await p.getByRole('button', { name: '다시 확인' }).click(); await p.getByText(text).waitFor();
+      }
+      bridgeStatus = 0;
+      await p.getByRole('button', { name: '브릿지로 이동' }).click(); await p.getByText('브릿지 플랫폼').waitFor();
+      await p.close();
+    }
+    pass('브릿지에 로그인하지 않으면 어떤 주소로도 못 들어가고, 이유를 안내');
+    await outsider.context.close();
+  }
 
   // 새 배포 적용이 플랫폼의 캐시·서비스워커 저장소를 지우지 않는가
   const mobile = await visitor('u1', { width: 390, height: 844 });

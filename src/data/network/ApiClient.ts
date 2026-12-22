@@ -7,6 +7,7 @@ import { secureStorage, StorageKeys } from '../storage/secureStorage';
 import { ApiError, kindOf, toApiError } from './errors';
 import { logger } from '../../utils/logger';
 import { enqueue, flushQueue, hasPendingWrites, setQueueSender, type QueuedWrite } from './offlineQueue';
+import { bridgeAuth, BRIDGE_HEADERS, BRIDGE_SESSION_PATH } from './bridgeAuth';
 import { emitSessionExpired } from './sessionEvents';
 import { getSessionEpoch, assertSessionEpoch as assertSession } from './sessionEpoch';
 
@@ -89,7 +90,7 @@ class ApiClient {
 
   private async request<T>(path: string, init: RequestInit = {}, isRetry = false, epoch = getSessionEpoch()): Promise<T> {
     assertSession(epoch);
-    const publicAuth = /^\/inner\/api\/v1\/auth\/(login|register)$/.test(path);
+    const publicAuth = /^\/inner\/api\/v1\/auth\/(login|register|bridge-session)$/.test(path);
     const token = publicAuth ? null : await secureStorage.getItem(StorageKeys.accessToken);
     assertSession(epoch);
     const controller = new AbortController();
@@ -227,6 +228,7 @@ class ApiClient {
   }
 
   private async tryRefresh(epoch: number): Promise<boolean> {
+    if (bridgeAuth.enabled) return this.renewFromBridge(epoch);
     const refreshToken = await secureStorage.getItem(StorageKeys.refreshToken);
     assertSession(epoch);
     if (!refreshToken) return false;
@@ -269,6 +271,32 @@ class ApiClient {
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  /**
+   * 웹(브릿지 전용)의 토큰 갱신 — 브릿지 세션이 아직 살아 있는지 다시 확인한다.
+   * 로그아웃했거나(401) 막힌 계정이면(403) 세션을 끝낸다.
+   */
+  private async renewFromBridge(epoch: number): Promise<boolean> {
+    try {
+      const data = await this.enterFromBridge<{ access_token?: string; user?: { id?: unknown } }>(epoch);
+      // 그 사이 브릿지 계정이 바뀌었으면 이어 쓰지 않는다. 앞사람 화면에 쌓인 기록이
+      // 뒷사람 토큰으로 나간다 — 세션을 끝내면 BridgeGate 가 새 사람으로 처음부터 연다.
+      const cached = await secureStorage.getItem(StorageKeys.cachedUser);
+      assertSession(epoch);
+      const before = cached ? (JSON.parse(cached) as { id?: unknown }).id : undefined;
+      if (!data.access_token || before === undefined || String(before) !== String(data.user?.id)) return false;
+      await secureStorage.setItem(StorageKeys.accessToken, data.access_token);
+      return true;
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return false;
+      throw error;
+    }
+  }
+
+  /** 브릿지 세션 쿠키를 앱 토큰으로 바꾼다(웹 전용). */
+  enterFromBridge<T>(epoch = getSessionEpoch()): Promise<T> {
+    return this.request<T>(BRIDGE_SESSION_PATH, { method: 'POST', headers: BRIDGE_HEADERS }, false, epoch);
   }
 
   private async clearTokens(epoch: number) {

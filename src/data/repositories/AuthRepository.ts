@@ -3,6 +3,7 @@ import type { User } from '../../domain/models/User';
 import type { AuthResultDTO, UserDTO } from '../dto/UserDTO';
 import { UserMapper } from '../mappers/UserMapper';
 import { apiClient } from '../network/ApiClient';
+import { bridgeAuth } from '../network/bridgeAuth';
 import { secureStorage, StorageKeys } from '../storage/secureStorage';
 import { ApiError, toApiError } from '../network/errors';
 import { logger } from '../../utils/logger';
@@ -162,6 +163,17 @@ export class AuthRepository implements IAuthRepository {
     }
   }
 
+  /** 웹: 열 때마다 브릿지에 물어본다 — 남은 토큰이 앞사람 것일 수 있다. refresh 토큰은 받지 않는다. */
+  private async readBridgeSession(epoch: number): Promise<UserDTO> {
+    const dto = await apiClient.enterFromBridge<AuthResultDTO>();
+    assertSessionEpoch(epoch);
+    if (!dto?.user?.id || typeof dto.access_token !== 'string' || !dto.access_token) {
+      throw new ApiError(502, '브릿지 로그인 응답이 올바르지 않아요. 잠시 후 다시 시도해주세요.', 'server');
+    }
+    await secureStorage.setItem(StorageKeys.accessToken, dto.access_token);
+    return dto.user;
+  }
+
   /**
    * 앱 부팅 시 세션 복구. 스플래시가 이 결과를 기다리므로 재시도 없이 한 번만
    * 물어본다(기본 재시도 정책이면 오프라인일 때 30초 넘게 화면이 멈춘다).
@@ -170,11 +182,15 @@ export class AuthRepository implements IAuthRepository {
    */
   async restore(): Promise<User | null> {
     const epoch = getSessionEpoch();
-    const token = await secureStorage.getItem(StorageKeys.accessToken);
-    assertSessionEpoch(epoch);
-    if (!token) return null;
+    if (!bridgeAuth.enabled) {
+      const token = await secureStorage.getItem(StorageKeys.accessToken);
+      assertSessionEpoch(epoch);
+      if (!token) return null;
+    }
     try {
-      const dto = await apiClient.get<UserDTO>('/inner/api/v1/auth/me', { retries: 0 });
+      const dto = bridgeAuth.enabled
+        ? await this.readBridgeSession(epoch)
+        : await apiClient.get<UserDTO>('/inner/api/v1/auth/me', { retries: 0 });
       assertSessionEpoch(epoch);
       await this.cacheUser(dto);
       return UserMapper.toDomain(dto);
@@ -190,6 +206,8 @@ export class AuthRepository implements IAuthRepository {
         throw err;
       }
       if (!err.retryable) throw err;
+      // 웹은 브릿지가 지금 누구인지 확인해 줘야만 연다. 공용 PC 에서 앞사람으로 이어지면 안 된다.
+      if (bridgeAuth.enabled) throw err;
       const cached = await this.readCachedUser();
       assertSessionEpoch(epoch);
       if (!cached) throw err;

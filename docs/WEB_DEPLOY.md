@@ -3,11 +3,11 @@
 작성 2026-12-22 · 서버(브릿지)·인프라 담당자용
 
 앱 코드는 준비돼 있다. `npm run build:web` 이 만든 폴더를 **브릿지와 같은 도메인의 하위 경로**에
-올리면 휴대폰·PC 브라우저에서 같은 계정, 같은 API, 같은 학습 기록으로 쓸 수 있다.
+올리면 브릿지에 로그인한 사람이 휴대폰·PC 브라우저에서 같은 계정, 같은 학습 기록으로 쓸 수 있다.
 
 ```
 https://bridge.kfpa.or.kr/eduapp/          ← 이 저장소의 웹 배포본(정적 파일)
-https://bridge.kfpa.or.kr/inner/api/v1/…   ← 이미 운영 중인 앱 API (변경 없음)
+https://bridge.kfpa.or.kr/inner/api/v1/…   ← 이미 운영 중인 앱 API (+ 입장 API 하나)
 ```
 
 > 이 저장소에서는 브릿지 코드와 운영 서버를 볼 수 없다. 아래 '확인' 항목은 앱 쪽에서 추정한
@@ -17,47 +17,112 @@ https://bridge.kfpa.or.kr/inner/api/v1/…   ← 이미 운영 중인 앱 API (�
 
 ## 1. 서버·브릿지에서 할 일
 
-### 꼭 해야 하는 것
+**웹은 브릿지에 로그인한 사람만 들어온다.** 앱에 아이디·비밀번호 화면이 없고, 열 때마다 브릿지 세션을
+서버에 확인한다. 모바일 앱의 로그인과 API 는 바뀌지 않는다.
 
-| # | 할 일 | 하지 않으면 |
-|---|---|---|
-| 1 | **주소 정하기.** 기본은 `/eduapp`. 플랫폼 화면 주소와 겹치지 않아야 한다. 다른 경로를 원하면 §3 처럼 빌드한다 | 플랫폼 화면이 대신 뜬다 |
-| 2 | **정적 파일 서빙 + 화면 주소 처리.** 없는 경로는 `index.html`, 없는 `_expo/`·`assets/` 파일은 404 (§2) | 새로고침·링크 공유가 404 |
-| 3 | **압축과 캐시.** JS·글꼴 gzip, `index.html`·`version.json` 은 `no-cache` (§2) | 첫 화면이 4.3MB(압축 시 1.1MB) · 새 버전이 안 보임 |
-| 4 | **앱 API 는 Bearer 토큰만 인정하는지 확인.** 같은 도메인이라 브라우저가 브릿지 쿠키(`access_token_mybrdg`)를 앱 API 에도 함께 보낸다 | 토큰이 만료됐을 때 쿠키의 사람으로 처리되면 **학습 기록이 다른 사람에게 붙는다**. 쿠키로 쓰기가 되면 CSRF 에도 열린다 |
-| 5 | **속도 제한 기준 바꾸기.** 계약서상 `/auth/*` 는 **IP 당 분당 20회**, 전체는 분당 240회/호출자다. 사무실 PC 는 여러 명이 공인 IP 하나를 쓰고, 웹은 화면을 열 때마다 `/auth/me` 를 부른다 | 한 사무실에서 1분에 20번만 열려도 429 로 막힌다. `/auth/me`·`refresh` 와 로그인한 요청은 **사용자 ID** 로 세고, IP 제한은 `login` 같은 무인증 경로에만 둔다 |
-| 6 | **플랫폼에 들어가는 메뉴·링크** 추가 | 주소를 아는 사람만 쓴다 |
-
-### 확인만 하면 되는 것
-
-- **플랫폼 로그아웃이 `localStorage.clear()` 를 부르는가.** 그러면 앱도 함께 로그아웃된다(기록은
-  서버에 있어 잃지 않는다). 원치 않으면 플랫폼 키만 지우게 바꾼다. 앱의 키는 모두 `d3m:` 로 시작한다.
-- **플랫폼에 서비스워커(PWA)가 있는가.** 범위가 `/` 이면 `/eduapp/`·`/inner/` 요청까지 가로챈다. 제외한다.
-- **refresh 토큰을 재사용하면 전체 세션을 끊는가.** 갱신 응답을 받기 직전에 새로고침하면 정상 사용자도
-  같은 토큰을 한 번 더 낸다. 직전 토큰을 **10~30초쯤 유예**하면 갑작스러운 로그아웃이 없어진다.
-- **보안 헤더(CSP).** 플랫폼 전체에 CSP 가 걸려 있으면 §2 의 정책이 필요하다. 사진을 `blob:` 으로
-  그리므로 `img-src` 와 `connect-src` 에 `blob:` 이 있어야 한다.
-- **HTTPS.** 평문 테스트 서버(`http://test.inplat.org:8090`)에서도 화면은 뜨지만, 브라우저가 탭 간 잠금과
-  홈 화면 설치를 막는다. 여러 탭·설치 시험은 HTTPS 에서 한다.
-
-### 있으면 좋은 것 (새 개발)
-
-| 우선 | 내용 | 효과 |
-|---|---|---|
-| 1 | **자동 로그인(SSO).** 브릿지에 로그인한 사람이 앱에서 다시 로그인하지 않게, 세션 쿠키를 앱 토큰으로 바꿔 주는 API (아래 제안) | 지금은 브릿지 계정으로 **한 번 더 로그인**해야 한다 |
-| 2 | 웹 푸시(VAPID) 발송 | 지금 웹은 앱 안 알림 목록만 있다 |
-
-SSO 제안 — 아직 **서버·앱 모두 구현 전**이다. 형식이 정해지면 앱에 붙인다.
-
-```jsonc
-// POST /inner/api/v1/auth/bridge-session   (본문 없음, access_token_mybrdg 쿠키로 확인)
-// 200 — POST /auth/login 과 같은 응답
-{ "access_token": "...", "refresh_token": "...", "user": { /* UserDTO */ } }
-// 401 — 브릿지에 로그인하지 않음 → 앱은 평소 로그인 화면을 보여 준다
+```
+브릿지 로그인 ─ 메뉴 클릭 → /eduapp/ ─ POST /inner/api/v1/auth/bridge-session (쿠키) → 앱 토큰(15분)
+                                         └ 401 → "브릿지에서 이용할 수 있어요" 안내
+토큰 만료 때마다 같은 확인을 되풀이 → 브릿지에서 로그아웃했으면 그때 끝난다
 ```
 
-쿠키로 동작하는 유일한 앱 API 이므로 **`Origin` 이 같은 도메인인지 검사**하고, 이용 정지(`able == false`)와
-등급은 로그인과 똑같이 확인해야 한다.
+### 1-1. 백엔드 (`BE/daily3min`) — 새 API 하나 + 확인 둘
+
+**① 브릿지 세션을 앱 토큰으로 바꾸는 API — 필수.** 이것이 배포되기 전에는 웹에 아무도 들어올 수 없고
+"웹 서비스를 준비하고 있어요" 가 뜬다. 배포되면 앱을 다시 빌드하지 않아도 바로 열린다.
+
+```jsonc
+// POST /inner/api/v1/auth/bridge-session      본문 없음
+// 헤더: X-Requested-With: daily3min-web · Origin: https://bridge.kfpa.or.kr · Cookie: access_token_mybrdg=…
+// 200
+{ "access_token": "앱 액세스 토큰", "user": { /* /auth/login 과 같은 UserDTO */ } }
+```
+
+| 조건 | 응답 |
+|---|---|
+| `X-Requested-With` 가 없거나 `Origin` 이 우리 도메인이 아님 | 403 — 다른 사이트가 몰래 부르는 것(CSRF)을 막는다 |
+| 브릿지 세션이 없거나 만료 | **401** |
+| `able == false` 등 이용 불가 | **403** + `message` (앱이 그 문장을 그대로 보여 준다) |
+| 정상 | 200 + `Cache-Control: no-store` |
+
+- 쿠키 검증은 관리 콘솔(`/api/admin/*`)이 이미 `access_token_mybrdg` 로 하는 것과 같은 함수를 쓰면 된다.
+- 회원 조회·등급 매핑·액세스 토큰 발급은 `/auth/login` 의 비밀번호 확인 **다음 단계**를 그대로 쓴다.
+- **refresh 토큰은 주지 않는다.** 주더라도 웹은 저장하지 않는다. 30일짜리 토큰이 있으면 브릿지에서
+  로그아웃해도 웹이 계속 살아 있게 된다.
+
+흐름 예(함수 이름은 실제 코드에 맞게 바꾼다):
+
+```go
+func (h *AuthHandler) BridgeSession(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Header.Get("X-Requested-With") != "daily3min-web" || r.Header.Get("Origin") != h.webOrigin {
+		writeError(w, http.StatusForbidden, "")
+		return
+	}
+	cookie, err := r.Cookie("access_token_mybrdg")
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "")
+		return
+	}
+	memberID, err := h.bridge.VerifySession(r.Context(), cookie.Value) // 콘솔과 같은 검증
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "")
+		return
+	}
+	user, err := h.members.FindActive(r.Context(), memberID) // login 과 같은 able·등급 규칙
+	if errors.Is(err, ErrDisabled) {
+		writeError(w, http.StatusForbidden, "이용이 정지된 계정입니다.")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"access_token": h.tokens.IssueAccess(user.ID), "user": toUserDTO(user)})
+}
+```
+
+**② 속도 제한 — 필수.** 계약서상 `/auth/*` 는 **IP 당 분당 20회**다. 사무실은 여러 명이 공인 IP 하나를
+쓰고 웹은 화면을 열 때마다 `bridge-session` 을 부르므로, 한 사무실에서 1분에 20번만 열려도 429 가 난다.
+`bridge-session`·`/auth/me` 는 IP 가 아니라 **사용자 ID** 로 센다. IP 제한은 `login` 같은 무인증 경로에만 둔다.
+
+**③ 나머지 앱 API 는 Bearer 토큰만 인정하는지 확인.** 같은 도메인이라 브라우저가 브릿지 쿠키를 모든 요청에
+함께 보낸다. 토큰이 틀렸을 때 쿠키의 사람으로 처리하면 **학습 기록이 다른 사람에게 붙는다.** 쿠키를 받는
+앱 API 는 `bridge-session` 하나뿐이어야 한다.
+
+### 1-2. 프론트 (`FE/mybrdg`) — 두 곳
+
+**① 메뉴 추가 — 필수.** 새 창이든 같은 창이든 된다. SPA 라우터 링크(`<router-link>`)가 아니라 **일반 링크**로
+열어야 브릿지 라우터가 가로채지 않는다.
+
+```html
+<a href="/eduapp/">하루3분ON</a>
+```
+
+**② 로그아웃 때 한 줄 — 권장.** 없어도 15분 안에 끝나지만, 있으면 열려 있던 하루3분ON 화면이 **즉시** 닫힌다.
+
+```js
+localStorage.removeItem('d3m:accessToken')
+```
+
+확인할 것 — 브릿지에 서비스워커가 있으면 `/eduapp/`·`/inner/` 를 제외한다. 로그아웃이 `localStorage.clear()` 를
+부르고 있다면 ②는 이미 되는 셈이다(기록은 서버에 있어 잃지 않는다).
+
+### 1-3. 인프라
+
+- 정적 파일 서빙과 화면 주소 처리, 압축·캐시(§2). 경로 기본값은 `/eduapp` 이고 브릿지 화면 주소와 겹치면 안 된다.
+- 쿠키 `access_token_mybrdg` 의 `Path` 가 `/` 여야 `/inner/api/v1/…` 에도 실린다.
+- 브릿지 세션이 브릿지 화면의 활동으로만 연장된다면, 하루3분ON 만 오래 쓰는 사람은 브릿지 세션 만료와 함께
+  끝난다. 문제가 되면 `bridge-session` 호출도 활동으로 쳐서 연장한다.
+- HTTPS. 평문 테스트 서버에서는 브라우저가 탭 간 잠금과 홈 화면 설치를 막는다(화면은 뜬다).
+
+> **막는 것은 서버다.** 정적 파일(HTML·JS)은 누구나 받을 수 있지만 그 안에 카드나 회원 정보는 없다. 모든
+> 데이터는 `bridge-session` 이 준 토큰이 있어야 나온다. 파일까지 숨기려면 nginx `auth_request` 로 브릿지 세션을
+> 확인한다. 모바일 앱이 쓰는 `/auth/login` 은 그대로 열려 있어야 한다.
+
+### 1-4. 나중에 (선택)
+
+웹 푸시(VAPID) 발송 — 지금 웹은 앱 안 알림 목록만 있다.
 
 ---
 
@@ -104,7 +169,6 @@ gzip_types application/javascript application/json application/manifest+json fon
 - 카드 사진이 외부 주소(`https://…`)이면 그 도메인을 `img-src` 에 더한다.
 - 브릿지 Go 서버가 직접 서빙한다면 규칙은 같다: 실제 파일 → 그대로, `_expo/`·`assets/` 의 없는 파일 → 404,
   나머지 `/eduapp/*` → `index.html`(200).
-- 새 창·링크로 여는 것을 권한다. 플랫폼 화면에 `iframe` 으로 넣는 것도 같은 도메인이면 된다.
 
 ---
 
@@ -112,9 +176,10 @@ gzip_types application/javascript application/json application/manifest+json fon
 
 ```bash
 npm ci
-npm run build:web                                     # → dist-web/ (/eduapp, 같은 도메인의 API)
+npm run build:web                                     # → dist-web/ (/eduapp, 브릿지 전용)
+npm run build:web -- --bridge /login                  # "브릿지로 이동" 버튼이 갈 주소(기본 /)
 npm run build:web -- --base /service/daily3min        # 다른 경로에 올릴 때
-npm run build:web -- --api https://bridge.kfpa.or.kr  # 다른 도메인에 올릴 때만 — 서버에 CORS 필요
+npm run build:web -- --auth login                     # 시험용: 브릿지 없이 아이디·비밀번호 로그인
 npm run test:web-host -- dist-web                     # 격리 서버로 점검(운영 서버에 쓰지 않음)
 ```
 
@@ -129,10 +194,13 @@ npm run test:web-host -- dist-web                     # 격리 서버로 점검(
 ## 4. 올린 뒤 확인
 
 1. `https://도메인/eduapp/version.json` 이 JSON 으로 열린다.
-2. `https://도메인/eduapp/settings` 를 주소창에 바로 넣으면 (404 가 아니라) 로그인 화면이 뜬다.
-3. 브릿지 계정으로 로그인 → 사진이 있는 카드가 보인다 → 한 장 학습 → 휴대폰 앱에서도 기록이 보인다.
+2. 브릿지에 **로그인하지 않은 채** `https://도메인/eduapp/settings` 를 주소창에 넣으면 (404 가 아니라)
+   "브릿지에서 이용할 수 있어요" 가 뜬다.
+3. 브릿지에 로그인하고 메뉴로 연다 → 로그인 없이 시작되고, 사진이 있는 카드가 보인다 → 한 장 학습 → 휴대폰 앱에서도 기록이 보인다.
 4. 브릿지에 로그인한 채 앱에서 '데이터 초기화' → **브릿지 로그인은 유지**된다.
-5. 15분 넘게 열어 둔 뒤 사진이 있는 카드를 연다 → 로그아웃되지 않고 사진이 보인다.
+5. 15분 넘게 열어 둔 뒤 사진이 있는 카드를 연다 → 끊기지 않고 사진이 보인다.
+6. 다른 탭에서 브릿지를 로그아웃한다 → 하루3분ON 도 끝난다(§1-2 ② 가 없으면 15분 안에).
+7. 브릿지에 다른 사람으로 로그인해 연다 → 앞사람 이름·기록이 보이지 않는다.
 
 ## 5. 웹에서 다른 점
 
@@ -140,11 +208,11 @@ npm run test:web-host -- dist-web                     # 격리 서버로 점검(
 |---|---|
 | 학습·복습·통계·커뮤니티·도감·설정 동기화 | 앱과 같다 |
 | 학습 시간 알림·푸시 | 안 됨 — 화면에 "모바일 앱에서" 라고 안내 |
+| 로그인·로그아웃 | 브릿지에서 한다. 앱에는 '브릿지로 돌아가기' 만 있다 |
 | 생체인증 잠금·진동 | 설정에서 숨김 |
 | 프로필 사진 변경 | 안 됨 — 앱에서 바꾸도록 안내 |
 | 오프라인 | 열어 둔 화면은 끊겨도 기록을 쌓았다 보낸다. **끊긴 상태에서 새로 열 수는 없다** |
 | 홈 화면에 추가 | 됨 (HTTPS) |
 
-토큰은 `localStorage` 에 있다. 같은 도메인의 다른 화면에 XSS 가 있으면 앱 토큰도 노출되므로 플랫폼 전체의
-CSP 가 중요하다. 완전히 나누려면 별도 하위 도메인(예: `learn.kfpa.or.kr`)에 앱과 `/inner/api/v1` 프록시를
-함께 두면 된다 — 같은 빌드가 그대로 돌고 CORS 도 필요 없다.
+15분짜리 앱 토큰은 `localStorage` 에 있다(refresh 토큰은 없다). 같은 도메인의 다른 화면에 XSS 가 있으면 앱 토큰도 노출되므로 플랫폼 전체의
+CSP 가 중요하다.
