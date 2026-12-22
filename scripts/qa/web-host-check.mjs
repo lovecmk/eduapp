@@ -5,7 +5,7 @@
  *   (--auth login 으로 만든 배포본이면 브릿지 전용 검사 대신 자체 로그인 검사를 한다)
  *
  * 한 서버가 플랫폼 페이지(/)·앱(/eduapp)·API 를 함께 제공하고, 토큰을 실제로 만료·회전시킨다.
- * 운영 서버에는 아무것도 보내지 않는다. 설치된 브라우저를 쓰려면 QA_CHROMIUM 에 경로를 준다.
+ * 운영 서버에는 아무것도 보내지 않는다. Windows 는 Edge 를 쓰고, 다른 브라우저는 QA_CHROMIUM 에 경로를 준다.
  */
 import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
@@ -83,7 +83,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const origin = 'http://127.0.0.1:' + server.address().port;
-const browser = await chromium.launch({ executablePath: process.env.QA_CHROMIUM || undefined });
+const browser = await chromium.launch(process.env.QA_CHROMIUM ? { executablePath: process.env.QA_CHROMIUM } : process.platform === 'win32' ? { channel: 'msedge' } : {});
 const errors = [], checks = [];
 const pass = name => { checks.push(name); console.log('✓ ' + name); };
 /** 플랫폼에 이미 로그인한 브라우저 — 흔한 이름의 키를 플랫폼이 먼저 쓰고 있다. */
