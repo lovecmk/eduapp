@@ -53,7 +53,7 @@ try {
       } else if (path === '/cards') body = [card];
       else if (path === '/progress') body = progress;
       else if (path === '/collection' || path === '/collection/sync') body = collection;
-      else if (path === '/settings') body = { bio: '복원된 프로필', daily_target: 5, experience: '10년 이상', updated_at: '2026-10-22T03:00:00Z' };
+      else if (path === '/settings') body = { bio: '복원된 프로필', daily_target: 5, job: '전기 안전관리', experience: '10년 이상', updated_at: '2026-10-22T03:00:00Z' };
       else if (path === '/engagement') body = { liked_ids: [card.id], bookmarked_ids: [card.id] };
       else if (path === '/learning/today') body = { day: '2026-9-23', target_count: 1, done_count: 0, difficulty_cd: 'EASY', cards: [{ ...card, kind: 'REVIEW', done: false }] };
       else if (path === '/learning/quota') body = { limit: 5, used: 0 };
@@ -71,7 +71,7 @@ try {
       await expect(page.getByTestId('account-restore-notice')).toBeVisible();
       await page.waitForTimeout(400);
       assert(!page.url().includes('faction-select'));
-      await expect(page.getByText('경력을 알려주세요', { exact: true })).toHaveCount(0);
+      await expect(page.getByText('직무와 경력을 알려주세요', { exact: true })).toHaveCount(0);
     }
     if (scenario === 'lookup-failed') {
       await expect(page.getByTestId('account-restore-notice')).toContainText('계정 기록을 모두 가져오지 못했어요');
@@ -82,9 +82,11 @@ try {
       await page.getByRole('button', { name: '계정 기록 다시 불러오기', exact: true }).click();
     }
     if (scenario === 'conflict') {
-      await expect(page.getByText('경력을 알려주세요', { exact: true })).toBeVisible();
+      await expect(page.getByText('직무와 경력을 알려주세요', { exact: true })).toBeVisible();
       await page.getByRole('radio', { name: '10년 이상', exact: true }).click();
-      await page.getByRole('button', { name: '다음 · 진영 선택', exact: true }).click();
+      await page.getByRole('textbox', { name: '직무 (필수)', exact: true }).fill('전기 안전관리');
+      await page.getByRole('button', { name: '다음 · 맞춤 학습', exact: true }).click();
+      await page.getByRole('button', { name: /다음 · 진영 선택$/ }).click();
       await page.getByText('플레임', { exact: true }).click();
       await page.getByRole('button', { name: '플레임 진영으로 시작하기', exact: true }).click();
     }

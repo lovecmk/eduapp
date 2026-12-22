@@ -47,7 +47,9 @@ try {
     const path = url.pathname.slice('/inner/api/v1'.length);
     if (route.request().method() !== 'GET') writes.push({ path, body: route.request().postData() });
     let body = {}, status = 200;
-    if (path === '/auth/me') body = user;
+    // 직무 · 경력은 필수라, 비어 있으면 홈 대신 학습 프로필 화면이 열린다.
+    if (path === '/settings') body = { job: '전기 안전관리', experience: '3년 미만' };
+    else if (path === '/auth/me') body = user;
     else if (path === '/cards') body = calendarMode ? [fresh, review, futureReview, pastReview, ghost, known] : [fresh, review];
     else if (path === '/learning/today') body = { cards: [{ ...fresh, kind: 'NEW', done: false }, { ...review, kind: 'REVIEW', done: false }], target_count: 2, done_count: 0, difficulty_cd: 'EASY' };
     else if (path === '/learning/quota') body = { limit: 3, used: 0 };
@@ -147,6 +149,7 @@ try {
   await expect(midnight.getByTestId('learning-card-front')).toContainText(fresh.question_txt);
   await midnight.clock.pauseAt(new Date('2026-10-23T14:59:59Z'));
   await midnight.clock.runFor(1000);
+  await midnight.clock.resume(); // 멈춘 채로는 새 편성 응답을 화면에 옮기는 타이머가 돌지 않는다
   await expect(midnight.getByTestId('learning-card-front')).toContainText(review.question_txt);
   await expect(midnight.getByTestId('learning-card-front')).not.toContainText(fresh.question_txt);
   await midnight.close();

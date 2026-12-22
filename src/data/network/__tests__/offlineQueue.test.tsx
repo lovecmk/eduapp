@@ -6,6 +6,7 @@ import {
   clearQueue,
   setQueueSender,
   setQueueOwner,
+  queueOwner,
   __resetQueueForTests,
   MAX_ATTEMPTS,
   type QueuedWrite,
@@ -34,6 +35,28 @@ describe('오프라인 쓰기 큐', () => {
     expect(await flushQueue()).toBe(1);
     expect(send).toHaveBeenCalledTimes(1);
     expect(await pendingCount()).toBe(0);
+  });
+  it('웹: 다른 탭이 쌓아 둔 기록을 덮어쓰지 않고, 보낸 기록을 되살리지도 않는다', async () => {
+    const g = globalThis as { document?: unknown }; const before = g.document; g.document = {};
+    try {
+      await enqueue('POST', '/inner/api/v1/mine', {}, 'mine');
+      const [mine] = JSON.parse((await AsyncStorage.getItem('offline-write-queue'))!);
+      await AsyncStorage.setItem('offline-write-queue', JSON.stringify([mine, { ...mine, id: 'other-tab', idempotencyKey: 'other' }]));
+      await enqueue('POST', '/inner/api/v1/mine2', {}, 'mine2');
+      const send = jest.fn(async (_: QueuedWrite) => {});
+      setQueueSender(send);
+      await flushQueue();
+      expect(send.mock.calls.map(([item]) => item.idempotencyKey).sort()).toEqual(['mine', 'mine2', 'other']);
+      expect(await pendingCount()).toBe(0);
+      expect(JSON.parse((await AsyncStorage.getItem('offline-write-queue'))!)).toEqual([]);
+    } finally { g.document = before; }
+  });
+  it('세션이 끝난 뒤 넣은 기록도 원래 사람에게만 보낸다', async () => {
+    setQueueOwner('a', 's'); const owner = queueOwner(); setQueueOwner(null);
+    await enqueue('POST', '/inner/api/v1/progress/grade', {}, 'grade', owner);
+    const send = jest.fn(async () => {}); setQueueSender(send);
+    setQueueOwner('b', 's'); expect(await flushQueue()).toBe(0);
+    setQueueOwner('a', 's'); expect(await flushQueue()).toBe(1);
   });
   it('세션 변경으로 취소된 요청은 버리지 않고 다음 동기화까지 보존한다', async () => {
     setQueueSender(async () => { throw new ApiError(0, '세션 변경', 'cancelled'); });
