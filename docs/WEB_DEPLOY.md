@@ -128,6 +128,7 @@ npm run build:web -- --bridge /login                  # "브릿지로 이동" �
 npm run build:web -- --base /service/daily3min        # 다른 경로에 올릴 때
 npm run build:web -- --auth login                     # 시험용: 브릿지 없이 아이디·비밀번호 로그인
 npm run test:web-host -- dist-web                     # 격리 서버로 점검(운영 서버에 쓰지 않음)
+npm run test:web-learning -- dist-web                 # 학습을 끝까지 풀어 보는 점검(휴대폰 크기 · 끊김 · 만료)
 ```
 
 기본 빌드는 API 주소를 **지금 열린 도메인**으로 쓰므로 테스트·운영 서버에 같은 폴더를 올려도 된다.

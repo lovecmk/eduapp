@@ -2,7 +2,7 @@ import 'react-native-gesture-handler';
 import { AppTabBar } from '../src/components/ui/AppTabBar';
 import React, { useEffect } from 'react';
 import { Platform, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -64,6 +64,9 @@ function RootContent() {
   // 비어 보이는(로딩 전 빈 글리프) 현상을 방지한다.
   const [fontsLoaded, fontError] = useFonts({ ...APP_FONTS, ...Ionicons.font });
   const { updateAvailable, remote, apply, dismiss } = useAppUpdate();
+  // 웹은 탭으로 돌아올 때마다 새 배포를 확인한다. 카드를 풀던 중이면 덮지 않고 학습을 나간 뒤에 알린다.
+  const pathname = usePathname();
+  const studying = Platform.OS === 'web' && pathname === '/cards';
   // 백그라운드에 오래 있다 돌아오거나 자정을 넘겼을 때 '오늘' 데이터를 갱신한다.
   useAppResume();
   // 웹: 다른 탭에서 로그아웃·계정 전환이 일어나면 이 탭도 다시 세운다.
@@ -189,7 +192,7 @@ function RootContent() {
       <ToastHost />
       <DailyWelcomeGate enabled={ready && !updateAvailable} />
       <UpdatePrompt
-        visible={ready && updateAvailable}
+        visible={ready && updateAvailable && !studying}
         remote={remote}
         onUpdate={apply}
         onDismiss={dismiss}

@@ -6,7 +6,7 @@ import { validateResponse } from './validation';
 import { secureStorage, StorageKeys } from '../storage/secureStorage';
 import { ApiError, kindOf, toApiError } from './errors';
 import { logger } from '../../utils/logger';
-import { enqueue, flushQueue, hasPendingWrites, setQueueSender, type QueuedWrite } from './offlineQueue';
+import { enqueue, flushQueue, hasPendingWrites, queueOwner, setQueueSender, type QueuedWrite } from './offlineQueue';
 import { bridgeAuth, BRIDGE_HEADERS, BRIDGE_SESSION_PATH } from './bridgeAuth';
 import { emitSessionExpired } from './sessionEvents';
 import { getSessionEpoch, assertSessionEpoch as assertSession } from './sessionEpoch';
@@ -366,8 +366,22 @@ class ApiClient {
   private async sendDurable(path: string, body: unknown, idempotencyKey: string | undefined, epoch: number): Promise<'sent' | 'queued'> {
     assertSession(epoch);
     const key = idempotencyKey ?? `${path}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+    const owner = queueOwner();
+    // 웹은 브릿지 로그인이 끝나면 쓰는 도중에도 세션이 닫힌다. 그 순간의 채점을 버리지 않고
+    // 그 사람 앞으로 남겨, 다시 들어오면 보낸다(멱등키가 같아 두 번 반영되지 않는다).
+    const keepForOwner = async (error: unknown) => {
+      const { kind } = toApiError(error);
+      if (!bridgeAuth.enabled || !owner.userId || (kind !== 'unauthorized' && kind !== 'cancelled')) return false;
+      await enqueue('POST', path, body, key, owner);
+      return true;
+    };
     await flushQueue();
-    assertSession(epoch);
+    try {
+      assertSession(epoch);
+    } catch (error) {
+      if (await keepForOwner(error)) return 'queued';
+      throw error;
+    }
     // Keep new state changes behind older offline writes, including an active flush.
     if (await hasPendingWrites()) {
       assertSession(epoch);
@@ -385,6 +399,7 @@ class ApiClient {
       void flushQueue();
       return 'sent';
     } catch (e) {
+      if (await keepForOwner(e)) return 'queued';
       assertSession(epoch);
       const err = toApiError(e);
       if (!err.retryable) throw err;

@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text } from 'react-native';
-import NetInfo from '@react-native-community/netinfo';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontBody, fontDisplay } from '../../theme/tokens';
 import { pendingCount } from '../../data/network/offlineQueue';
 import { apiClient } from '../../data/network/ApiClient';
+import { onConnectivityChange } from '../../data/network/connectivity';
 import { logger } from '../../utils/logger';
 
 /** 복귀 후 '전송 완료'를 보여주는 시간. 너무 길면 잔소리가 된다. */
@@ -93,8 +93,8 @@ export function OfflineBanner() {
       toastTimer.current = setTimeout(() => setPhase({ kind: 'online' }), SYNCED_TOAST_MS);
     };
 
-    const unsub = NetInfo.addEventListener((s) => {
-      if (s.isConnected === false) onOffline();
+    const unsub = onConnectivityChange((connected) => {
+      if (!connected) onOffline();
       else void onOnline();
     });
 

@@ -104,7 +104,22 @@ function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** 이 탭이 읽었거나 만든 항목 — 디스크에 있는데 여기 없으면 다른 탭이 새로 넣은 것이다. */
+const known = new Set<string>();
+
+/**
+ * 웹은 탭마다 큐 사본이 따로 있고 저장소는 하나다. 그대로 덮어쓰면 다른 탭이 쌓아 둔
+ * 학습 기록이 사라진다 — 저장하기 전에 처음 보는 항목을 받아들인다.
+ */
+async function adoptOtherTabs(): Promise<void> {
+  if (typeof document === 'undefined') return;
+  const parsed: unknown = JSON.parse(await AsyncStorage.getItem(STORAGE_KEY) ?? '[]');
+  if (Array.isArray(parsed)) memory.push(...parsed.filter(isQueuedWrite).filter((item) => !known.has(item.id)));
+}
+
 async function persist(): Promise<void> {
+  try { await adoptOtherTabs(); } catch { /* 손상된 사본은 덮어쓴다 */ }
+  memory.forEach((item) => known.add(item.id));
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(memory));
   } catch {
@@ -128,6 +143,7 @@ async function ensureLoaded(): Promise<void> {
       // 읽는 동안 들어온 항목은 덮어쓰지 않고 디스크 내용 뒤에 붙인다.
       // (디스크에 있던 것이 먼저 생긴 요청이므로 순서상 앞이다.)
       memory = restored.concat(memory);
+      memory.forEach((item) => known.add(item.id));
       if (memory.length > MAX_QUEUE) memory = memory.slice(memory.length - MAX_QUEUE);
       loaded = true;
       loading = null;
@@ -158,15 +174,19 @@ export function setQueueOwner(userId: string | null, source?: string): void {
   sourceId = source;
 }
 
+export interface QueueOwner { userId: string | null; sourceId: string | undefined }
+/** 지금 큐의 주인 — 전송 도중 세션이 끝나도 기록이 원래 사람에게 남도록 미리 잡아 둔다. */
+export const queueOwner = (): QueueOwner => ({ userId: ownerId, sourceId });
+
 /** 쓰기 요청을 큐에 넣는다. 넣은 항목의 멱등키를 돌려준다. */
 export async function enqueue(
   method: string,
   path: string,
   body?: unknown,
   idempotencyKey?: string,
+  owner: QueueOwner = queueOwner(),
 ): Promise<string> {
-  const requestOwner = ownerId;
-  const requestSource = sourceId;
+  const { userId: requestOwner, sourceId: requestSource } = owner;
   await ensureLoaded();
   const key = idempotencyKey ?? newId();
   memory.push({
@@ -282,6 +302,7 @@ function removeById(id: string): void {
 /** 테스트용 — 모듈 상태를 초기화한다. */
 export function __resetQueueForTests(): void {
   memory = [];
+  known.clear();
   loaded = false;
   loading = null;
   flushing = false;

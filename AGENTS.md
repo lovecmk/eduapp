@@ -79,4 +79,5 @@ bridge cannot confirm the user. Native auth must stay unaffected (`bridgeAuth.en
 Render card photos with `components/ui/CardImage`, which renews an expired token once. Keep
 `app.json`/`app.config.js` unchanged for web-only needs: they feed the OTA native hash. Use
 `npm run build:web -- --base /path` for another path. After web-facing changes run
-`npm run build:web && npm run test:web-host -- dist-web`.
+`npm run build:web && npm run test:web-host -- dist-web && npm run test:web-learning -- dist-web`.
+People mainly open the web app at phone size: check 360-430px widths at the height left by the browser bars.
