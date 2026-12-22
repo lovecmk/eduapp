@@ -24,32 +24,10 @@
   - `account-restore-check` · `daily-welcome-check` · `home-quote-check`
   - `learning-completion-check` · `learning-calendar-check` · `new-first-calendar-check`
 
-## 2. 브릿지 저장소
+## 2. 브릿지 저장소 — 완료(2026-12-23, dev push)
 
-계약과 예제 코드는 [WEB_DEPLOY.md](./WEB_DEPLOY.md) §1.
-
-**백엔드 `BE/daily3min`**
-- [ ] `POST /inner/api/v1/auth/bridge-session` 추가 — 브릿지 쿠키 확인 → 앱 토큰 (필수)
-- [ ] 속도 제한 — `bridge-session`·`/auth/me` 를 IP 가 아니라 사용자 ID 로 (필수)
-- [ ] 다른 앱 API 가 브릿지 쿠키를 인정하지 않는지 확인, 인정하면 막기 (필수)
-- [ ] 시험: 쿠키 없음 401 · 다른 Origin 403 · 전용 헤더 없음 403 · 정지 계정 403 · 정상 200
-
-**프론트 `FE/mybrdg`**
-- [ ] 메뉴에 `<a href="/eduapp/">하루3분ON</a>` — `router-link` 가 아니라 일반 링크 (필수)
-- [ ] 로그아웃 처리에 `localStorage.removeItem('d3m:accessToken')` (권장)
-- [ ] 서비스워커가 있으면 `/eduapp/`·`/inner/` 제외
-
-AI 도구에 맡길 때 붙여 넣을 말:
-
-```
-eduapp 저장소의 docs/WEB_DEPLOY.md 1장을 읽고 이 브릿지 저장소에 구현해 줘.
-- BE/daily3min: POST /inner/api/v1/auth/bridge-session. 관리 콘솔(/api/admin)이 쓰는 access_token_mybrdg 검증과
-  /auth/login 의 회원 확인·토큰 발급을 재사용하고, refresh 토큰은 주지 마.
-- bridge-session 과 /auth/me 의 속도 제한을 사용자 ID 기준으로 바꿔 줘. login 은 IP 제한을 유지해.
-- 나머지 /inner/api/v1 API 가 브릿지 쿠키만으로 통과하는지 확인하고, 통과하면 막아 줘.
-- FE/mybrdg: 메뉴 링크와 로그아웃 한 줄.
-모바일 앱의 /auth/login·refresh 동작은 바꾸지 마. 문서의 조건마다 테스트를 써 줘.
-```
+- [x] 백엔드 `49f8d22ec` · 프론트(`FE/bridge`) `e59309baf`. 내용은 [WEB_DEPLOY.md](./WEB_DEPLOY.md) §1
+- [ ] 운영 배포(백엔드 · 브릿지 프론트) — 배포 담당자
 
 ## 3. 웹 배포본 만들기
 

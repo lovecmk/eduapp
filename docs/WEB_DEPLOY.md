@@ -26,92 +26,39 @@ https://bridge.kfpa.or.kr/inner/api/v1/…   ← 이미 운영 중인 앱 API (+
 토큰 만료 때마다 같은 확인을 되풀이 → 브릿지에서 로그아웃했으면 그때 끝난다
 ```
 
-### 1-1. 백엔드 (`BE/daily3min`) — 새 API 하나 + 확인 둘
+### 1-1. 백엔드 (`BE/daily3min`) — 구현 완료(kfpa dev `49f8d22ec`, 2026-12-23), 운영 배포 대기
 
-**① 브릿지 세션을 앱 토큰으로 바꾸는 API — 필수.** 이것이 배포되기 전에는 웹에 아무도 들어올 수 없고
-"웹 서비스를 준비하고 있어요" 가 뜬다. 배포되면 앱을 다시 빌드하지 않아도 바로 열린다.
+`POST /inner/api/v1/auth/bridge-session` 이 배포되기 전에는 웹에 "준비하고 있어요" 가 뜬다. 배포되면 앱을 다시
+빌드하지 않아도 열린다.
 
 ```jsonc
-// POST /inner/api/v1/auth/bridge-session      본문 없음
-// 헤더: X-Requested-With: daily3min-web · Origin: https://bridge.kfpa.or.kr · Cookie: access_token_mybrdg=…
-// 200
+// 본문 없음. 헤더: X-Requested-With: daily3min-web · Origin: https://bridge.kfpa.or.kr · Cookie: access_token=…
+// 200 + Cache-Control: no-store (refresh 토큰 없음)
 { "access_token": "앱 액세스 토큰", "user": { /* /auth/login 과 같은 UserDTO */ } }
 ```
 
 | 조건 | 응답 |
 |---|---|
-| `X-Requested-With` 가 없거나 `Origin` 이 우리 도메인이 아님 | 403 — 다른 사이트가 몰래 부르는 것(CSRF)을 막는다 |
-| 브릿지 세션이 없거나 만료 | **401** |
-| `able == false` 등 이용 불가 | **403** + `message` (앱이 그 문장을 그대로 보여 준다) |
-| 정상 | 200 + `Cache-Control: no-store` |
+| 전용 헤더가 없거나 `Origin` 이 우리 화면이 아님 | 403 (CSRF 차단). 허용 주소는 `D3M_WEB_ORIGINS`, 화면과 API 의 호스트가 같으면 설정 없이 통과 |
+| 브릿지 세션이 없음 · 만료 · 로그인한 IP 와 다름 | 401 (브릿지 화면과 같은 기준) |
+| 정지 계정 · 곡물 비회원 임시 로그인 | 403 + `message` |
+| 세션·회원 조회 장애 | 503 — 앱이 세션을 끝내지 않고 다시 시도한다 |
 
-- 쿠키 검증은 관리 콘솔(`/api/admin/*`)이 이미 `access_token_mybrdg` 로 하는 것과 같은 함수를 쓰면 된다.
-- 회원 조회·등급 매핑·액세스 토큰 발급은 `/auth/login` 의 비밀번호 확인 **다음 단계**를 그대로 쓴다.
-- **refresh 토큰은 주지 않는다.** 주더라도 웹은 저장하지 않는다. 30일짜리 토큰이 있으면 브릿지에서
-  로그아웃해도 웹이 계속 살아 있게 된다.
+- 쿠키는 **브릿지의 `access_token`** 이다. `access_token_mybrdg` 는 mybrdg 콘솔 것이라 받지 않는다.
+  그래서 웹은 `bridge.kfpa.or.kr` 에만 올린다.
+- 속도 제한: 로그인용 IP 제한(분당 30회)은 걸지 않고 전체 제한(비로그인 IP 당 분당 600회)만 받는다.
+  `/auth/me` 는 원래 사용자 단위다.
+- 학습 API 는 Bearer 토큰만 인정한다. 쿠키만 있거나 토큰이 틀리면 401 이다(시험으로 확인).
 
-흐름 예(함수 이름은 실제 코드에 맞게 바꾼다):
+### 1-2. 프론트 (`FE/bridge`) — 구현 완료(kfpa dev `e59309baf`), 운영 배포 대기
 
-```go
-func (h *AuthHandler) BridgeSession(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	if r.Header.Get("X-Requested-With") != "daily3min-web" || r.Header.Get("Origin") != h.webOrigin {
-		writeError(w, http.StatusForbidden, "")
-		return
-	}
-	cookie, err := r.Cookie("access_token_mybrdg")
-	if err != nil {
-		writeError(w, http.StatusUnauthorized, "")
-		return
-	}
-	memberID, err := h.bridge.VerifySession(r.Context(), cookie.Value) // 콘솔과 같은 검증
-	if err != nil {
-		writeError(w, http.StatusUnauthorized, "")
-		return
-	}
-	user, err := h.members.FindActive(r.Context(), memberID) // login 과 같은 able·등급 규칙
-	if errors.Is(err, ErrDisabled) {
-		writeError(w, http.StatusForbidden, "이용이 정지된 계정입니다.")
-		return
-	}
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "")
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"access_token": h.tokens.IssueAccess(user.ID), "user": toUserDTO(user)})
-}
-```
-
-**② 속도 제한 — 필수.** 계약서상 `/auth/*` 는 **IP 당 분당 20회**다. 사무실은 여러 명이 공인 IP 하나를
-쓰고 웹은 화면을 열 때마다 `bridge-session` 을 부르므로, 한 사무실에서 1분에 20번만 열려도 429 가 난다.
-`bridge-session`·`/auth/me` 는 IP 가 아니라 **사용자 ID** 로 센다. IP 제한은 `login` 같은 무인증 경로에만 둔다.
-
-**③ 나머지 앱 API 는 Bearer 토큰만 인정하는지 확인.** 같은 도메인이라 브라우저가 브릿지 쿠키를 모든 요청에
-함께 보낸다. 토큰이 틀렸을 때 쿠키의 사람으로 처리하면 **학습 기록이 다른 사람에게 붙는다.** 쿠키를 받는
-앱 API 는 `bridge-session` 하나뿐이어야 한다.
-
-### 1-2. 프론트 (`FE/mybrdg`) — 두 곳
-
-**① 메뉴 추가 — 필수.** 새 창이든 같은 창이든 된다. SPA 라우터 링크(`<router-link>`)가 아니라 **일반 링크**로
-열어야 브릿지 라우터가 가로채지 않는다.
-
-```html
-<a href="/eduapp/">하루3분ON</a>
-```
-
-**② 로그아웃 때 한 줄 — 권장.** 없어도 15분 안에 끝나지만, 있으면 열려 있던 하루3분ON 화면이 **즉시** 닫힌다.
-
-```js
-localStorage.removeItem('d3m:accessToken')
-```
-
-확인할 것 — 브릿지에 서비스워커가 있으면 `/eduapp/`·`/inner/` 를 제외한다. 로그아웃이 `localStorage.clear()` 를
-부르고 있다면 ②는 이미 되는 셈이다(기록은 서버에 있어 잃지 않는다).
+- [내 정보] 판의 '하루3분ON' 링크. `/eduapp/version.json` 이 열릴 때만 나타나므로 배포 순서를 가리지 않는다.
+- 로그아웃하면 `d3m:accessToken` 을 지워 열려 있던 하루3분ON 탭도 바로 닫는다.
 
 ### 1-3. 인프라
 
 - 정적 파일 서빙과 화면 주소 처리, 압축·캐시(§2). 경로 기본값은 `/eduapp` 이고 브릿지 화면 주소와 겹치면 안 된다.
-- 쿠키 `access_token_mybrdg` 의 `Path` 가 `/` 여야 `/inner/api/v1/…` 에도 실린다.
+- `/inner/api/v1/` 프록시가 `/api/v1/` 과 같은 `X-Forwarded-For` 를 넘겨야 한다. 다르면 IP 확인에서 401 이 난다.
 - 브릿지 세션이 브릿지 화면의 활동으로만 연장된다면, 하루3분ON 만 오래 쓰는 사람은 브릿지 세션 만료와 함께
   끝난다. 문제가 되면 `bridge-session` 호출도 활동으로 쳐서 연장한다.
 - HTTPS. 평문 테스트 서버에서는 브라우저가 탭 간 잠금과 홈 화면 설치를 막는다(화면은 뜬다).

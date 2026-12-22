@@ -77,7 +77,7 @@
   클라이언트는 반환된 값을 저장하며, 없으면 기존 토큰을 유지한다.
 - 클라이언트는 동시 401 이 여러 개여도 refresh 를 **1회만** 호출한다(single-flight).
 
-### `POST /inner/api/v1/auth/bridge-session` — 웹 전용 ⚠️ 서버 미구현
+### `POST /inner/api/v1/auth/bridge-session` — 웹 전용 (kfpa dev 구현 완료, 운영 배포 대기)
 브릿지 세션 쿠키를 앱 액세스 토큰으로 바꾼다. 응답은 `{ access_token, user }`(refresh 없음).
 조건·오류 코드는 [WEB_DEPLOY.md](./WEB_DEPLOY.md) §1-1.
 
