@@ -194,6 +194,8 @@ try {
     await signInBridge(context, 'u1');
     await second.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await bar(second).waitFor();
+    // 다른 탭도 따라 들어온다. 입장 도중 쿠키를 지우면 그 탭이 (맞게) 모든 탭을 끝내므로 기다린다.
+    await page.waitForTimeout(1000); await bar(page).waitFor();
     pass('브릿지에 로그인하고 돌아오면 저절로 입장');
 
     // 브릿지 로그아웃 버튼이 앱 토큰을 지우면 만료를 기다리지 않고 바로 끝난다(문서의 한 줄)
