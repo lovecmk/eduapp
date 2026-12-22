@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 
 // 모델은 domain 으로 옮겨 서버 저장소(IReportRepository)와 공유한다.
 export type { ReportReason, CardReport } from '../domain/models/CardReport';

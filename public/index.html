@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="현장 안전학습, 매일 3분이면 충분합니다" />
+    <!-- 로그인해야 쓰는 사내 서비스라 검색에 올리지 않는다. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1118" />
+    <!-- /eduapp 은 app.json 의 baseUrl 과 같아야 한다. 다른 경로는 scripts/build-web.mjs 가 바꿔 준다. -->
+    <link rel="manifest" href="/eduapp/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/eduapp/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="하루3분ON" />
+    <style id="expo-reset">
+      html, body { height: 100%; }
+      body { margin: 0; overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+      /* 번들을 받는 동안의 화면 — 앱이 그려지면 #root 안이 통째로 바뀌며 사라진다. */
+      .boot { margin: auto; text-align: center; color: #64748b; font: 14px/1.6 system-ui, sans-serif; }
+      .boot img { width: 72px; height: 72px; border-radius: 18px; display: block; margin: 0 auto 12px; }
+      @media (prefers-color-scheme: dark) { body { background: #0f1118; } .boot { color: #94a3b8; } }
+    </style>
+  </head>
+  <body>
+    <noscript>이 서비스를 사용하려면 브라우저의 JavaScript 를 켜 주세요.</noscript>
+    <div id="root">
+      <div class="boot"><img src="/eduapp/icons/icon-192.png" alt="" />불러오는 중이에요…</div>
+    </div>
+  </body>
+</html>

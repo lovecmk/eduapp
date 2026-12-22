@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import type { ReactionKind, ShareCardPost } from '../domain/models/Feed';
 import { withReaction } from '../domain/models/Feed';
 

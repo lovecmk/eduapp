@@ -60,7 +60,9 @@ import { AccountRestoreNotice } from '../../src/components/home/AccountRestoreNo
 //    상한을 채우면 그날은 더 이상 새 학습을 시작할 수 없다.
 //  · 복습은 자유다 — 이전에 학습한 자료는 '복습' 탭에서 상한 없이 계속 볼 수 있다.
 //  상한/사용량은 백엔드(learningQuotaRepository)가 권위를 갖고, 오프라인은 로컬 스토어로 집행한다.
-const { height: SCREEN_H, width: SCREEN_W } = Dimensions.get('window');
+// 웹은 창 크기가 바뀐다 — 모듈을 읽은 때의 값이 아니라 날아가는 순간의 값을 쓴다.
+const screenW = () => Dimensions.get('window').width;
+const screenH = () => Dimensions.get('window').height;
 // 스와이프 트랙(원진섭)에서 좌우로 넘겨 분류하는 최소 이동 거리.
 const SWIPE_THRESHOLD = 90;
 // 카드 그림자가 다시 차오르는 시간. 카드가 움직이는 동안에는 그림자를 지우고,
@@ -597,8 +599,8 @@ function CardsContent() {
     hideCardShadow();
     if (rating === 'hard') dnkHaptic();
     const away = rating === 'easy'
-      ? Animated.timing(translateX, { toValue: -SCREEN_W - 80, duration: 300, useNativeDriver: true })
-      : Animated.timing(translateY, { toValue: -SCREEN_H, duration: 320, useNativeDriver: true });
+      ? Animated.timing(translateX, { toValue: -screenW() - 80, duration: 300, useNativeDriver: true })
+      : Animated.timing(translateY, { toValue: -screenH(), duration: 320, useNativeDriver: true });
     Animated.parallel([
       away,
       Animated.timing(cardOpacity, { toValue: 0, duration: rating === 'easy' ? 260 : 280, useNativeDriver: true }),
@@ -640,7 +642,7 @@ function CardsContent() {
     // 왼쪽(어려워요)만 최소 햅틱, 오른쪽(쉬워요)은 조용히.
     if (dir === 'left') dnkHaptic();
     Animated.parallel([
-      Animated.timing(translateX, { toValue: dir === 'right' ? SCREEN_W + 100 : -SCREEN_W - 100, duration: 280, useNativeDriver: true }),
+      Animated.timing(translateX, { toValue: dir === 'right' ? screenW() + 100 : -screenW() - 100, duration: 280, useNativeDriver: true }),
       Animated.timing(cardOpacity, { toValue: 0, duration: 240, useNativeDriver: true }),
     ]).start(({ finished }) => {
       if (finished && alive() && focused.current && epoch === getSessionEpoch() && activeSession.current === sessionKey) advance(g);

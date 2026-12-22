@@ -29,11 +29,11 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 844 } });
     const user = { id: 'timer-qa', user_nm: track === 'swipe' ? '원진섭' : '점검 사용자', nickname: 'QA', role_cd: 'USER', membership_cd: 'BASIC', status_cd: 'A' };
     await context.addInitScript(({ user, theme }) => {
-      localStorage.setItem('accessToken', 'isolated-timer'); localStorage.setItem('refreshToken', 'isolated-timer');
-      localStorage.setItem('cachedUser', JSON.stringify(user)); localStorage.setItem('session-owner-id', user.id);
-      localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
-      localStorage.setItem('app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 }));
-      localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: '2026-10-26', quoteIndex: 0 }));
+      localStorage.setItem('d3m:accessToken', 'isolated-timer'); localStorage.setItem('d3m:refreshToken', 'isolated-timer');
+      localStorage.setItem('d3m:cachedUser', JSON.stringify(user)); localStorage.setItem('d3m:session-owner-id', user.id);
+      localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+      localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 }));
+      localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: '2026-10-26', quoteIndex: 0 }));
     }, { user, theme });
     const card = { id: 'timer-card', category_cd: 'ELEC', taxonomy_category_nm: '기타', sub_category_nm: '화재·폭발', topic_nm: '소화설비와 매우 긴 분류 경로를 확인하는 항목', title_txt: '소화설비 점검', question_txt: '현장의 안전 조건을 확인합니다. '.repeat(8), situation_txt: '현장의 소화설비를 확인합니다.', study_seconds: 10, card_type_cd: quiz ? 'CHOICE' : 'EXPLANATION', format_nm: quiz ? '객관식' : '상황형', choices: quiz ? ['가동한다', '점검한다'] : undefined, answer_index: quiz ? 1 : undefined, answer_txt: '점검한다', principle_txt: '점검 순서와 근거입니다.', status_cd: 'NEW', difficulty_cd: 'EASY', due_at: null };
     await context.route('**/*', async route => {

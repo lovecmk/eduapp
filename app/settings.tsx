@@ -3,7 +3,7 @@ import { View, Text, ScrollView, Platform, Pressable, Modal, StyleSheet, Linking
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../src/data/storage/appStorage';
 import { Image } from 'expo-image';
 import { checkAppUpdateNow, applyCheckedUpdate } from '../src/data/update/manualUpdateCheck';
 import { useTheme } from '../src/theme/ThemeProvider';
@@ -325,13 +325,15 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 description="진행도 · 스트릭 · 엠블럼 공개 여부"
                 onPress={go('privacy', ROUTES.privacy)}
               />
-              <SettingsItem
-                anchorId="biometric"
-                icon="finger-print-outline"
-                label="생체인증 잠금"
-                description="앱을 열 때 Face ID · 지문으로 확인해요"
-                right={<Switch label="생체인증 잠금" value={biometricLoginEnabled} onValueChange={(v) => { void onToggleBiometric(v); }} />}
-              />
+              {Platform.OS !== 'web' && (
+                <SettingsItem
+                  anchorId="biometric"
+                  icon="finger-print-outline"
+                  label="생체인증 잠금"
+                  description="앱을 열 때 Face ID · 지문으로 확인해요"
+                  right={<Switch label="생체인증 잠금" value={biometricLoginEnabled} onValueChange={(v) => { void onToggleBiometric(v); }} />}
+                />
+              )}
               <SettingsItem
                 anchorId="logout"
                 icon="log-out-outline"

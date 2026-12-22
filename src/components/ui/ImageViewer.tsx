@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
-import { Image } from 'expo-image';
+import { Modal, Platform, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { CardImage } from './CardImage';
 import { Ionicons } from '@expo/vector-icons';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -48,6 +48,13 @@ export function ImageViewer({ source, alt, onClose }: {
     .onEnd((_event, success) => { if (success) runOnJS(closeAfterTap)(); });
   // A pinch/pan wins the race, so releasing it cannot also dismiss the image.
   const gesture = Gesture.Race(Gesture.Simultaneous(pinch, pan), tap);
+  // 마우스에는 핀치가 없다 — 웹에서는 휠로 확대한다(끌기는 위의 pan 이 그대로 받는다).
+  const wheelZoom = Platform.OS !== 'web' ? null : {
+    onWheel: (event: { deltaY: number }) => {
+      scale.value = Math.min(5, Math.max(1, scale.value * (event.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      if (scale.value === 1) { x.value = 0; y.value = 0; }
+    },
+  };
   const imageStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
   }));
@@ -55,15 +62,15 @@ export function ImageViewer({ source, alt, onClose }: {
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       {/* Android Modal has a separate native root and needs its own gesture root. */}
-      <GestureHandlerRootView style={styles.root}>
+      <GestureHandlerRootView style={styles.root} {...wheelZoom}>
         <GestureDetector gesture={gesture}>
           <AnimatedPressable testID="image-viewer-surface" collapsable={false} style={styles.surface}
             onPress={event => event.stopPropagation()}>
             <Animated.View testID="image-viewer-image" pointerEvents="none" style={[StyleSheet.absoluteFill, imageStyle]}>
-              <Image source={source} accessibilityLabel={alt ?? '문제 이미지 확대'} style={StyleSheet.absoluteFill} contentFit="contain" />
+              <CardImage source={source} accessibilityLabel={alt ?? '문제 이미지 확대'} style={StyleSheet.absoluteFill} contentFit="contain" />
             </Animated.View>
             <View pointerEvents="none" style={[styles.hint, { bottom: insets.bottom + 20 }]}>
-              <Text style={styles.hintText}>핀치로 확대 · 화면을 탭하면 닫혀요</Text>
+              <Text style={styles.hintText}>{Platform.OS === 'web' ? '휠 · 핀치로 확대 · 누르면 닫혀요' : '핀치로 확대 · 화면을 탭하면 닫혀요'}</Text>
             </View>
           </AnimatedPressable>
         </GestureDetector>

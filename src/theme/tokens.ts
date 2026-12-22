@@ -85,13 +85,7 @@ export const fontBold = 'Pretendard-Bold';
 export const fontCute = fontDisplay;
 
 // expo-font 로 로드할 폰트 맵(단일 소스). _layout 에서 참조.
-export const APP_FONTS = {
-  'Jua-Regular': require('../../assets/fonts/Jua-Regular.ttf'),
-  'Pretendard-Regular': require('../../assets/fonts/Pretendard-Regular.otf'),
-  'Pretendard-Medium': require('../../assets/fonts/Pretendard-Medium.otf'),
-  'Pretendard-SemiBold': require('../../assets/fonts/Pretendard-SemiBold.otf'),
-  'Pretendard-Bold': require('../../assets/fonts/Pretendard-Bold.otf'),
-};
+export { APP_FONTS } from './fonts';
 
 export const dimTheme = {
   mode: 'dim' as const,

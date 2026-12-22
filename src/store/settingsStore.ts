@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import type { ProfileVisibility } from '../domain/models/PublicProfile';
 import type { InterestField } from '../constants/interests';
 import type { AmbientThemeSetting } from '../constants/ambient';

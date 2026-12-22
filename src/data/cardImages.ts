@@ -25,9 +25,9 @@ import { peekItem, StorageKeys } from './storage/secureStorage';
  * 그래서 사진 요청에도 액세스 토큰을 싣는다(expo-image 는 source 의 headers 를
  * 그대로 쓴다).
  *
- * 웹(react-native-web)에서는 <img> 가 헤더를 실을 수 없어 이 경로가 401 로
- * 실패한다. 배포 대상은 안드로이드·iOS 라(eas.json) 실사용에는 영향이 없고,
- * 웹 미리보기에서는 QuestionImage 가 '불러올 수 없어요' 자리를 남긴다.
+ * 웹에서도 같다 — expo-image 가 헤더를 실어 fetch 로 받은 뒤 blob 으로 그린다. 토큰이
+ * 만료돼 실패하면 CardImage 가 한 번 갱신해 다시 받는다(그래서 화면은 expo-image 를
+ * 직접 쓰지 않고 `components/ui/CardImage` 를 쓴다).
  *
  * ── 파일 이름에는 하이픈을 쓰지 않는다 ─────────────────────────────────────
  * 키는 그대로 '1-1' 이지만 **파일은 `1_1.png` 이다.** 안드로이드 빌드는 번들

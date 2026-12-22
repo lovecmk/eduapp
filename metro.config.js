@@ -12,4 +12,7 @@ config.maxWorkers = Math.min(config.maxWorkers, 2);
 // CommonJS(main) 해석으로 되돌려 안정적으로 번들되도록 한다.
 config.resolver.unstable_enablePackageExports = false;
 
+// 웹 전용 부분 글꼴(src/theme/fonts.web.ts). 기본 목록에는 otf·ttf 만 있다.
+config.resolver.assetExts.push('woff2');
+
 module.exports = config;

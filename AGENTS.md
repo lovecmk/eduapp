@@ -67,3 +67,13 @@ eager bundle reuse, and verify the resulting JS bundle contains HEAD and the pro
 before publishing. Tests/prebuild remain non-interactive CI mode.
 
 Preserve the API canonical taxonomy_category_cd/nm separately from the four learning aggregate areas. CategoryTrail uses the canonical name when available; old servers retain aggregate fallback. Never guess unknown codes as electrical hazards. Do not reapply the retired project-taxonomy overwrite SQL.
+
+## Web app rules
+
+The web build is hosted on the same domain as the KFPA bridge platform (see docs/WEB_DEPLOY.md), so
+localStorage, Cache Storage and service workers are shared. Import AsyncStorage only from
+`src/data/storage/appStorage` (web keys get the `d3m:` prefix) and never clear domain-wide storage.
+Render card photos with `components/ui/CardImage`, which renews an expired token once. Keep
+`app.json`/`app.config.js` unchanged for web-only needs: they feed the OTA native hash. Use
+`npm run build:web -- --base /path` for another path. After web-facing changes run
+`npm run build:web && npm run test:web-host -- dist-web`.

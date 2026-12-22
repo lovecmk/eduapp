@@ -21,6 +21,7 @@ import { useCardById } from '../../src/hooks/useCards';
 import { CardReactionBar } from '../../src/components/cards/CardReactionBar';
 import { ErrorState } from '../../src/components/ui/ErrorState';
 import { errorMessage } from '../../src/data/network/errors';
+import { contentColumn } from '../../src/theme/layout';
 
 const statusLabel: Record<string, string> = { new: '새 카드', learning: '학습 중', mastered: '마스터' };
 
@@ -58,7 +59,7 @@ export default function ContentDetailScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScreenHeader title="컨텐츠 상세" />
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 32, ...contentColumn }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <Ionicons name={getCategoryIcon(card.category)} size={26} color={c.primary} />
           <Badge label={card.category} />

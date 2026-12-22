@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import { DAILY_MIN_CARDS, DAILY_MAX_CARDS } from '../constants/learning';
 import type { DailyCardRange } from '../domain/models/ServiceConfig';
 

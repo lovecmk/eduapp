@@ -39,6 +39,8 @@ export interface SettingsEntry {
   keywords: string[];
   /** 조건부 노출 항목(예: 카드 수집이 꺼져 있으면 숨김) — 검색 결과에서도 같이 숨긴다. */
   requires?: 'collectionEnabled';
+  /** 기기 기능이라 웹 화면에는 없는 항목 — 검색 결과가 빈 자리로 데려가지 않게 함께 숨긴다. */
+  nativeOnly?: true;
 }
 
 export const SETTINGS_GROUPS: Record<SettingsGroupId, { title: string; icon: keyof typeof Ionicons.glyphMap }> = {
@@ -99,7 +101,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   {
     id: 'biometric', label: '생체인증 잠금', description: '앱을 열 때 Face ID · 지문으로 확인',
     icon: 'finger-print-outline', group: 'account', route: '/settings',
-    breadcrumb: [S, '계정'], keywords: ['지문', '페이스아이디', 'faceid', '생체', '보안', '잠금'],
+    breadcrumb: [S, '계정'], keywords: ['지문', '페이스아이디', 'faceid', '생체', '보안', '잠금'], nativeOnly: true,
   },
   {
     id: 'logout', label: '로그아웃', description: '이 기기에서 계정 연결 해제',
@@ -195,7 +197,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   {
     id: 'haptics', label: '진동 피드백', description: '버튼 · 카드 넘김 · 정답의 손끝 진동',
     icon: 'phone-portrait-outline', group: 'display', route: '/settings',
-    breadcrumb: [S, '화면'], keywords: ['진동', '햅틱', 'haptic', '무음', '떨림', '매너'],
+    breadcrumb: [S, '화면'], keywords: ['진동', '햅틱', 'haptic', '무음', '떨림', '매너'], nativeOnly: true,
   },
 
   // ── 커뮤니티 · 수집 ──────────────────────────────────────────────────

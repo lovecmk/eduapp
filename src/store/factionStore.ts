@@ -2,7 +2,7 @@
 // 커뮤니티 '함께 짓는 안전 빌딩'이 이 진영 색·형태로 표시되고 진영끼리 대항한다.
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import type { FactionId } from '../constants/factions';
 import { toFactionId } from '../constants/factions';
 

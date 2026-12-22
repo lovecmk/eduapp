@@ -29,11 +29,11 @@ try {
   for (const theme of ['light', 'dark']) for (const width of [320, 390]) for (const fontScale of ['medium', 'xlarge']) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, timezoneId: 'America/Los_Angeles' });
     await context.addInitScript(({ user, theme, fontScale }) => {
-      localStorage.setItem('accessToken', 'isolated-home'); localStorage.setItem('refreshToken', 'isolated-home');
-      localStorage.setItem('cachedUser', JSON.stringify(user)); localStorage.setItem('session-owner-id', user.id);
-      localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
-      localStorage.setItem('app-settings', JSON.stringify({ state: { themeMode: theme, fontScale }, version: 2 }));
-      localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ days: ['2026-10-22', '2026-10-23'], day: '2026-10-23', quoteIndex: 0 }));
+      localStorage.setItem('d3m:accessToken', 'isolated-home'); localStorage.setItem('d3m:refreshToken', 'isolated-home');
+      localStorage.setItem('d3m:cachedUser', JSON.stringify(user)); localStorage.setItem('d3m:session-owner-id', user.id);
+      localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+      localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { themeMode: theme, fontScale }, version: 2 }));
+      localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ days: ['2026-10-22', '2026-10-23'], day: '2026-10-23', quoteIndex: 0 }));
     }, { user, theme, fontScale });
     await context.route('**/*', async route => {
       const url = new URL(route.request().url());

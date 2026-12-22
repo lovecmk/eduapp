@@ -25,12 +25,12 @@ const errors = [], checks = [], requests = [], settingsWrites = [];
 const user = { id: 'qa-isolated-ui', user_nm: '점검 사용자', nickname: 'QA', email_addr: 'qa@example.test', membership_cd: 'BASIC', role_cd: 'USER', status_cd: 'A', created_at: '2026-10-01T00:00:00Z' };
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await context.addInitScript(user => {
-  localStorage.setItem('accessToken', 'isolated-ui-access');
-  localStorage.setItem('refreshToken', 'isolated-ui-refresh');
-  localStorage.setItem('cachedUser', JSON.stringify(user));
-  localStorage.setItem('session-owner-id', user.id);
-  localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 }));
-  localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+  localStorage.setItem('d3m:accessToken', 'isolated-ui-access');
+  localStorage.setItem('d3m:refreshToken', 'isolated-ui-refresh');
+  localStorage.setItem('d3m:cachedUser', JSON.stringify(user));
+  localStorage.setItem('d3m:session-owner-id', user.id);
+  localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 }));
+  localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
 }, user);
 let mode = 'empty';
 const card = { id: 'qa-card', category_cd: 'FIELD', sub_category_nm: '보험·요율', title_txt: '계약 점검', format_nm: 'OX형', card_type_cd: 'OX', question_txt: '조건을 확인했습니까?', answer_txt: 'X', choices: ['O', 'X'], answer_index: 1, principle_txt: '독립된 해설', conclusion_txt: '독립된 해설', improvement_txt: '계약 조건을 확인하세요', note_txt: '예외 조항을 참고하세요', status_cd: 'NEW', difficulty_cd: 'EASY', study_seconds: 30, due_at: null };
@@ -171,10 +171,10 @@ try {
   // Exercise the actual persisted store and debounced settings repository too.
   mode = 'onboarding';
   await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('app-settings') ?? '{"state":{},"version":2}');
-    localStorage.setItem('app-settings', JSON.stringify({ ...saved, state: { ...saved.state, job: '', experience: '' } }));
+    const saved = JSON.parse(localStorage.getItem('d3m:app-settings') ?? '{"state":{},"version":2}');
+    localStorage.setItem('d3m:app-settings', JSON.stringify({ ...saved, state: { ...saved.state, job: '', experience: '' } }));
   });
-  await page.addInitScript(() => localStorage.setItem('faction', JSON.stringify({ state: { faction: null }, version: 0 })));
+  await page.addInitScript(() => localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: null }, version: 0 })));
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto(origin + '/eduapp/faction-select');
   await expect(page.getByText('직무와 경력을 알려주세요', { exact: true })).toBeVisible();

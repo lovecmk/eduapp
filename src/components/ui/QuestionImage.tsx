@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Pressable, type ImageSourcePropType } from 'react-native';
-import { Image } from 'expo-image';
+import { CardImage } from './CardImage';
 import NetInfo from '@react-native-community/netinfo';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -134,7 +134,7 @@ export function QuestionImage({
         style={[styles.wrap, { height, backgroundColor: c.surfaceAlt, borderColor: c.border }]}
       >
         {!missing && !held && (
-          <Image
+          <CardImage
             source={imgSource}
             // 문제의 일부다 — 이 그림을 못 보면 문제를 풀 수 없다.
             accessibilityLabel={alt ?? '문제 이미지'}

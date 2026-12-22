@@ -13,6 +13,9 @@ import { getSessionEpoch, assertSessionEpoch as assertSession } from './sessionE
 /** 읽기 요청 재시도 정책 — 일시적 실패(연결 없음·5xx·429)에 한해 지수 백오프로 다시 시도. */
 const GET_RETRIES = 2;
 const RETRY_BASE_MS = 400;
+/** 다른 탭이 저장한 토큰이 이 탭의 localStorage 에 보이기까지 기다리는 시간. */
+const TAB_SYNC_MS = 150;
+const REFRESH_LOCK = 'd3m:token-refresh';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -163,7 +166,7 @@ class ApiClient {
     assertSession(epoch);
     if (current && current !== usedToken) return this.request<T>(path, init, true, epoch);
 
-    const refreshed = await this.refreshOnce(epoch);
+    const refreshed = await this.refreshOnce(epoch, usedToken);
     assertSession(epoch);
     if (refreshed) return this.request<T>(path, init, true, epoch);
 
@@ -186,15 +189,41 @@ class ApiClient {
    * 진행 중인 refresh 가 있으면 그 결과를 공유하고, 없으면 새로 시작한다(single-flight).
    * 완료되면 슬롯을 비워 다음 만료 때 다시 refresh 할 수 있게 한다.
    */
-  private refreshOnce(epoch: number): Promise<boolean> {
+  private refreshOnce(epoch: number, usedToken: string | null): Promise<boolean> {
     if (!this.refreshInFlight || this.refreshInFlight.epoch !== epoch) {
-      const flight = { epoch, promise: this.tryRefresh(epoch) };
+      const flight = { epoch, promise: this.refreshAcrossTabs(epoch, usedToken) };
       this.refreshInFlight = flight;
       flight.promise = flight.promise.finally(() => {
         if (this.refreshInFlight === flight) this.refreshInFlight = null;
       });
     }
     return this.refreshInFlight.promise;
+  }
+
+  /**
+   * 웹은 탭마다 이 클래스가 따로 있어 위의 single-flight 가 탭 사이에는 통하지 않는다.
+   * 두 탭이 같은 refresh 토큰을 동시에 쓰면 회전형 서버가 늦은 쪽을 거절해 로그아웃된다.
+   * 브라우저 잠금으로 한 탭씩 돌리고, 기다리는 사이 다른 탭이 갱신했으면 그 토큰을 쓴다.
+   */
+  private async refreshAcrossTabs(epoch: number, usedToken: string | null): Promise<boolean> {
+    const locks = typeof navigator === 'undefined' ? undefined : (navigator as { locks?: LockManager }).locks;
+    if (!locks?.request) return this.tryRefresh(epoch);
+    const renewedElsewhere = async () => {
+      const current = await secureStorage.getItem(StorageKeys.accessToken);
+      assertSession(epoch);
+      return !!current && current !== usedToken;
+    };
+    const held = (await locks.query()).held?.some((lock) => lock.name === REFRESH_LOCK) ?? false;
+    return locks.request(REFRESH_LOCK, async () => {
+      if (await renewedElsewhere()) return true;
+      // 잠금 해제가 localStorage 전파보다 먼저 도착할 수 있다. 다른 탭을 기다렸다면
+      // 옛 토큰이 보여도 잠깐 뒤 한 번 더 본다 — 이미 쓴 refresh 토큰을 다시 내지 않게.
+      if (held) {
+        await sleep(TAB_SYNC_MS);
+        if (await renewedElsewhere()) return true;
+      }
+      return this.tryRefresh(epoch);
+    });
   }
 
   private async tryRefresh(epoch: number): Promise<boolean> {

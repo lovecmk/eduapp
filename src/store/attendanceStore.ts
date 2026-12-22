@@ -3,7 +3,7 @@
 // 실서버 전환 시 attendanceRepository(HTTP)로 대체 가능하도록 순수 로직만 담는다.
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import { dateKey } from '../utils/dateKey';
 import { isWorkday } from '../utils/workday';
 

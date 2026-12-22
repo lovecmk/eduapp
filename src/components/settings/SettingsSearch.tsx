@@ -32,7 +32,7 @@ export interface SettingsSearchState {
 export function useSettingsSearch(collectionEnabled: boolean): SettingsSearchState {
   const [query, setQuery] = useState('');
   const inputRef = useRef<TextInput>(null);
-  const results = useMemo(() => searchSettings(query, { collectionEnabled }), [query, collectionEnabled]);
+  const results = useMemo(() => searchSettings(query, { collectionEnabled, web: Platform.OS === 'web' }), [query, collectionEnabled]);
   return { query, setQuery, searching: normalize(query).length > 0, results, inputRef };
 }
 
@@ -55,7 +55,8 @@ export function SettingsSearchBar({
     () => recentIds
       .map((id) => SETTINGS_BY_ID[id])
       .filter((e): e is SettingsEntry => !!e)
-      .filter((e) => e.requires !== 'collectionEnabled' || collectionEnabled),
+      .filter((e) => e.requires !== 'collectionEnabled' || collectionEnabled)
+      .filter((e) => !e.nativeOnly || Platform.OS !== 'web'),
     [recentIds, collectionEnabled],
   );
 

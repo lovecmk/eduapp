@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import { dateKey } from '../utils/dateKey';
 
 // 오늘 학습한 '신규 카드' 수를 로컬에 기록한다(하루 상한 집행의 오프라인 원천).

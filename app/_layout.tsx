@@ -1,7 +1,7 @@
 import 'react-native-gesture-handler';
 import { AppTabBar } from '../src/components/ui/AppTabBar';
 import React, { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -30,6 +30,7 @@ import { usePushTokenSync } from '../src/hooks/usePushTokenSync';
 import { ErrorBoundary } from '../src/components/ui/ErrorBoundary';
 import { UpdatePrompt } from '../src/components/ui/UpdatePrompt';
 import { useAppUpdate } from '../src/hooks/useAppUpdate';
+import { useWebTabSync } from '../src/hooks/useWebTabSync';
 import { useAppResume } from '../src/hooks/useAppResume';
 import { useAppBackHandler } from '../src/hooks/useAppBackHandler';
 import { ToastHost } from '../src/components/ui/ToastHost';
@@ -65,6 +66,8 @@ function RootContent() {
   const { updateAvailable, remote, apply, dismiss } = useAppUpdate();
   // 백그라운드에 오래 있다 돌아오거나 자정을 넘겼을 때 '오늘' 데이터를 갱신한다.
   useAppResume();
+  // 웹: 다른 탭에서 로그아웃·계정 전환이 일어나면 이 탭도 다시 세운다.
+  useWebTabSync();
 
   // react-query 에 '지금 화면을 보고 있는가 / 온라인인가'를 알려 준다.
   // 연결하지 않으면 주기 갱신(커뮤니티 15초)이 백그라운드에서도 계속 돈다.
@@ -83,7 +86,8 @@ function RootContent() {
   // (목업/웹/API 미설정 시에는 내부 가드로 조용히 no-op 처리된다.)
   usePushTokenSync();
 
-  const ready = (fontsLoaded || !!fontError) && bootstrapped;
+  // 웹은 글꼴을 기다리지 않는다 — 느린 망에서 빈 화면 대신 시스템 글꼴로 먼저 보여 준다.
+  const ready = (Platform.OS === 'web' || fontsLoaded || !!fontError) && bootstrapped;
 
   // 인트로는 모드별 숫자 3 로고의 네이티브 스플래시 하나만 사용한다.
   // 폰트 로드 + 세션 복구가 끝나면(ready) 네이티브 스플래시를 걷어 곧장 앱으로 넘어간다.

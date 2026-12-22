@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import { initialState, normalizeGrade, schedule, MAX_BOX, type Grade, type QuizResult, type SrsCardState } from '../domain/srs';
 import { dateKey } from '../utils/dateKey';
 import { applyPersonalReviewPolicy } from '../data/network/personalReviewPolicy';

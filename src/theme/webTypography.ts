@@ -14,7 +14,9 @@ import { Platform } from 'react-native';
  *
  * 두 속성 모두 상속되므로 :root 한 곳에만 선언하면 앱 전체에 적용된다.
  */
-const CSS = `:root { word-break: keep-all; overflow-wrap: break-word; }`;
+const CSS = `:root { word-break: keep-all; overflow-wrap: break-word; }
+/* iOS Safari 는 16px 보다 작은 입력칸을 누르면 화면을 확대하고 되돌리지 않는다. */
+@media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }`;
 
 const STYLE_ID = 'app-web-typography';
 

@@ -3,7 +3,7 @@
 // 첫 실행 시각·누적 실행 횟수·이미 축하한 순간의 키를 로컬에 영속화한다.
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 
 interface MomentState {
   /** 최초 실행 시각(ISO). 기념일(예: 100일) 계산 기준. */

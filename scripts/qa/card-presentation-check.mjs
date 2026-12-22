@@ -29,13 +29,13 @@ const layoutIssues = [];
 const user = { id: 'qa-isolated-ui', user_nm: '점검 사용자', nickname: 'QA', email_addr: 'qa@example.test', membership_cd: 'BASIC', role_cd: 'USER', status_cd: 'A', created_at: '2026-10-01T00:00:00Z' };
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await context.addInitScript(user => {
-  if (!localStorage.getItem('app-settings')) localStorage.setItem('app-settings', JSON.stringify({ state: { job: '전기 안전관리', experience: '3년 미만', themeMode: 'light', fontScale: 'medium' }, version: 2 }));
-  localStorage.setItem('accessToken', 'isolated-ui-access');
-  localStorage.setItem('refreshToken', 'isolated-ui-refresh');
-  localStorage.setItem('cachedUser', JSON.stringify(user));
-  localStorage.setItem('session-owner-id', user.id);
-  localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 }));
-  localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+  if (!localStorage.getItem('d3m:app-settings')) localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { job: '전기 안전관리', experience: '3년 미만', themeMode: 'light', fontScale: 'medium' }, version: 2 }));
+  localStorage.setItem('d3m:accessToken', 'isolated-ui-access');
+  localStorage.setItem('d3m:refreshToken', 'isolated-ui-refresh');
+  localStorage.setItem('d3m:cachedUser', JSON.stringify(user));
+  localStorage.setItem('d3m:session-owner-id', user.id);
+  localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 }));
+  localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
 }, user);
 let mode = 'one';
 let progress = { cards: {}, history: {}, attendance: {} };
@@ -193,7 +193,7 @@ try {
   assert(choiceSizes.every(box => box.height === choiceSizes[0].height), 'All recorded choices have the same compact height');
   checks.push({ case: 'compact recorded choices', heights: choiceSizes.map(box => box.height) });
   assert(await difficulty.getByLabel('어려워요 70% · 내 선택', { exact: true }).count(), 'Own server difficulty vote restored in the crowd summary');
-  const cardState = () => page.evaluate(() => JSON.parse(localStorage.getItem('srs-scheduler')).state.cards['qa-card']);
+  const cardState = () => page.evaluate(() => JSON.parse(localStorage.getItem('d3m:srs-scheduler')).state.cards['qa-card']);
   const before = await cardState();
   assert.equal(before.lastGrade, 'good', 'Fixture contains a different latest grade');
   assert.equal(before.firstGrade, 'again', 'Initial grade preserved separately');
@@ -238,7 +238,7 @@ try {
   assert.equal(await page.getByTestId('review-difficulty').getByRole('button').count(), 0, 'Missing difficulty cannot be voted in review');
   for (const theme of ['light', 'dark']) {
     for (const width of [320, 390]) {
-      await page.evaluate(theme => localStorage.setItem('app-settings', JSON.stringify({ state: { job: '전기 안전관리', experience: '3년 미만', themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
+      await page.evaluate(theme => localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { job: '전기 안전관리', experience: '3년 미만', themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
       await go('/content/qa-card', width);
       await page.getByTestId('recorded-review-choice').scrollIntoViewIfNeeded();
       // 데이터가 늦게 도착하면 진입 애니메이션도 늦게 시작한다. 같은 위치에서 크기를 비교한다.

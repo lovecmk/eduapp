@@ -25,12 +25,12 @@ const errors = [], checks = [], requests = [];
 const user = { id: 'qa-isolated-ui', user_nm: '점검 사용자', nickname: 'QA', email_addr: 'qa@example.test', membership_cd: 'BASIC', role_cd: 'USER', status_cd: 'A', created_at: '2026-10-01T00:00:00Z' };
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await context.addInitScript(user => {
-  localStorage.setItem('accessToken', 'isolated-ui-access');
-  localStorage.setItem('refreshToken', 'isolated-ui-refresh');
-  localStorage.setItem('cachedUser', JSON.stringify(user));
-  localStorage.setItem('session-owner-id', user.id);
-  localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 }));
-  localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+  localStorage.setItem('d3m:accessToken', 'isolated-ui-access');
+  localStorage.setItem('d3m:refreshToken', 'isolated-ui-refresh');
+  localStorage.setItem('d3m:cachedUser', JSON.stringify(user));
+  localStorage.setItem('d3m:session-owner-id', user.id);
+  localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 }));
+  localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
 }, user);
 let mode = 'one';
 const card = { id: 'qa-card', category_cd: 'ELEC', format_nm: '현장판단형', card_type_cd: 'CHOICE', situation_txt: '현장 상태를 확인합니다.', title_txt: '현장 판단 시험', question_txt: '적절한 조치는?', choices: ['첫 보기', '정답 보기', '셋째 보기'], answer_index: 1, answer_txt: '정답 보기', principle_txt: '판단 근거입니다.', status_cd: 'NEW', difficulty_cd: 'EASY', study_seconds: 30, due_at: null };
@@ -118,7 +118,7 @@ try {
   await expect(page.getByText('3 / 3', { exact: true })).toBeVisible();
   await expect(front.getByText('정답 보기', { exact: true })).toHaveCount(0);
   for (const theme of ['light', 'dark']) for (const width of [320, 390]) {
-    await page.evaluate(theme => localStorage.setItem('app-settings', JSON.stringify({ state: { job: '전기 안전관리', experience: '3년 미만', themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
+    await page.evaluate(theme => localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { job: '전기 안전관리', experience: '3년 미만', themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
     await go('/content/qa-card', width);
     await expect(page.getByRole('heading', { name: '앞면 · 질문', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: '뒷면 · 해설', exact: true })).toHaveCount(1);

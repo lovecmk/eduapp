@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, RefreshControl, StyleSheet, FlatList, SectionList, BackHandler } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Image } from 'expo-image';
+import { CardImage } from '../src/components/ui/CardImage';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTheme } from '../src/theme/ThemeProvider';
@@ -295,7 +295,7 @@ function ContentRow({ card, onPress }: { card: LearningCard; onPress: () => void
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.row, { backgroundColor: c.surface, borderColor: c.border }]}>
       {resolveCardImage(card.imageUrl) ? (
-        <Image source={resolveCardImage(card.imageUrl)!} style={styles.thumb} contentFit="cover" transition={200} />
+        <CardImage source={resolveCardImage(card.imageUrl)!} style={styles.thumb} contentFit="cover" transition={200} />
       ) : (
         <View style={[styles.thumb, { backgroundColor: accent + '18', alignItems: 'center', justifyContent: 'center' }]}>
           <Ionicons name={getCategoryIcon(card.category)} size={24} color={accent} />
