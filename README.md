@@ -150,6 +150,13 @@ OTA만 실패하면 버전을 올리지 않고 `npm run release:ota -- vX.Y.Z-SH
 `dist-release/<판>/OTA-INFO.json`에 남긴다. Pages 호스팅은 별도 수동 경로로 유지한다.
 웹 번들은 gh-pages 브랜치에 게시된다. 현재 비공개 저장소의 GitHub 요금제는 Pages 호스팅을 지원하지 않아 웹 주소는 제공되지 않는다. 호스팅을 사용하려면 지원 요금제에서 Pages Source를 gh-pages로 설정하거나 별도 웹 호스트로 배포해야 한다. 저장소 공개 전환은 하지 않는다.
 
+## 웹 서비스
+
+브릿지에 로그인한 사람만 쓰는 웹 배포본이다. 브릿지와 같은 도메인의 하위 경로에 올린다. `npm run build:web` 으로 배포본(`dist-web/`)을 만들고
+`npm run test:web-host -- dist-web` 으로 점검한다. 서버·브릿지 쪽 할 일과 nginx 설정은
+[docs/WEB_DEPLOY.md](./docs/WEB_DEPLOY.md)에 있다.
+회사 PC 에서 이어서 할 일은 [docs/COMPANY_PC_TODO.md](./docs/COMPANY_PC_TODO.md)에 순서대로 있다.
+
 ## 서버를 손봐야 할 때
 
 `BE/daily3min/README.md` 를 본다. 환경변수(`D3M_*`), 만들어야 할 DB,

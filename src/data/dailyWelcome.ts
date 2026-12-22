@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from './storage/appStorage';
 import { DAILY_QUOTES, dailyQuote } from '../constants/dailyQuotes';
 
 export const dailyWelcomeKey = (userId: string) => `daily-learning-welcome:v1:${encodeURIComponent(userId)}`;

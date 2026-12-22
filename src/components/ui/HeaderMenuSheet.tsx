@@ -7,6 +7,7 @@ import { Avatar } from './Avatar';
 import { AchievementBadge } from './AchievementBadge';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontDisplay, fontBody, fontMono } from '../../theme/tokens';
+import { bridgeAuth, openBridge } from '../../data/network/bridgeAuth';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useNotificationStore } from '../../store/notificationStore';
@@ -122,11 +123,11 @@ export function HeaderMenuSheet({ visible, onClose }: { visible: boolean; onClos
           {/* 로그아웃 */}
           {user && (
             <Pressable accessibilityRole="button"
-              onPress={onLogout}
+              onPress={bridgeAuth.enabled ? openBridge : onLogout}
               style={[styles.logout, { backgroundColor: c.surface, borderColor: c.error + '55' }]}
             >
               <Ionicons name="log-out-outline" size={18} color={c.error} />
-              <Text style={{ color: c.error, fontSize: 14 * fs, fontFamily: fontDisplay }}>로그아웃</Text>
+              <Text style={{ color: c.error, fontSize: 14 * fs, fontFamily: fontDisplay }}>{bridgeAuth.enabled ? '브릿지로 돌아가기' : '로그아웃'}</Text>
             </Pressable>
           )}
         </View>

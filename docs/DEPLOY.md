@@ -1,5 +1,8 @@
 # 배포 & 자동 업데이트 구조
 
+> 웹을 **브릿지 플랫폼에서 서비스**하는 방법은 [WEB_DEPLOY.md](./WEB_DEPLOY.md)가 기준이다.
+> 아래는 GitHub Pages 를 쓰던 때의 기록이며, main push 자동 배포는 2026-10-16 부터 꺼져 있다.
+
 이 앱은 **웹(PWA)** 을 GitHub Pages 로 배포한다. `main` 에 푸시하면 GitHub
 Actions 가 자동으로 빌드·배포하고, 실행 중인 사용자에게 "새 버전이 나왔어요"
 알림을 띄워 최신 코드로 갱신하게 한다.
@@ -51,7 +54,7 @@ OTA는 운영 API 주소와 목업 비활성 설정을 명시한다.
   탭 재포커스 시 `version.json` 을 캐시 우회로 조회해, 원격 `buildNumber` 가
   더 크면 새 배포로 판정(`UpdateService.isUpdateAvailable`).
 - **알림 & 적용** — `src/components/ui/UpdatePrompt.tsx` 모달로 안내하고,
-  "지금 업데이트" 시 ServiceWorker/CacheStorage 를 비운 뒤 캐시 버스팅
+  "지금 업데이트" 시 캐시 버스팅
   쿼리로 하드 리로드해 최신 코드를 로드(`UpdateService.applyUpdate`).
 
 ## 배포 트리거하기

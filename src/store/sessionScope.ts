@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import { logger } from '../utils/logger';
 import { queryClient } from '../data/network/queryClient';
 import { resetUserScopedStores } from './resetAppData';
@@ -32,7 +32,7 @@ import { resetUserScopedStores } from './resetAppData';
 
 const USER_SCOPED_CACHE_KEYS = ['live-daily-assignment'];
 
-const OWNER_KEY = 'session-owner-id';
+export const OWNER_KEY = 'session-owner-id';
 
 /**
  * 사용자에게 종속된 persist 키 — 주인이 바뀌면 디스크에서도 지운다.

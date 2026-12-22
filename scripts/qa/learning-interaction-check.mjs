@@ -25,12 +25,12 @@ const errors = [], checks = [], requests = [];
 const user = { id: 'qa-isolated-ui', user_nm: '점검 사용자', nickname: 'QA', email_addr: 'qa@example.test', membership_cd: 'BASIC', role_cd: 'USER', status_cd: 'A', created_at: '2026-10-01T00:00:00Z' };
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await context.addInitScript(user => {
-  localStorage.setItem('accessToken', 'isolated-ui-access');
-  localStorage.setItem('refreshToken', 'isolated-ui-refresh');
-  localStorage.setItem('cachedUser', JSON.stringify(user));
-  localStorage.setItem('session-owner-id', user.id);
-  localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 }));
-  localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+  localStorage.setItem('d3m:accessToken', 'isolated-ui-access');
+  localStorage.setItem('d3m:refreshToken', 'isolated-ui-refresh');
+  localStorage.setItem('d3m:cachedUser', JSON.stringify(user));
+  localStorage.setItem('d3m:session-owner-id', user.id);
+  localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), quoteIndex: 0 }));
+  localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
 }, user);
 let mode = 'one';
 const card = { id: 'qa-card', category_cd: 'FIELD', sub_category_nm: '보험·요율', title_txt: '계약 점검', image_url: '1-1', answer_image_url: '1-2', format_nm: '기초용어형', card_type_cd: 'EXPLANATION', question_txt: '조건을 확인했습니까?', answer_txt: 'X', choices: ['O', 'X'], answer_index: 1, principle_txt: '독립된 해설', conclusion_txt: '독립된 해설', improvement_txt: '계약 조건을 확인하세요', note_txt: '예외 조항을 참고하세요', status_cd: 'NEW', difficulty_cd: 'EASY', study_seconds: 30, due_at: null };

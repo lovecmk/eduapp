@@ -24,9 +24,9 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Los_Angeles' });
   const user = { id: 'completion-qa', user_nm: '점검 사용자', nickname: 'QA', role_cd: 'USER', membership_cd: 'BASIC', status_cd: 'A' };
   await context.addInitScript(user => {
-    localStorage.setItem('accessToken', 'isolated-completion'); localStorage.setItem('refreshToken', 'isolated-completion');
-    localStorage.setItem('cachedUser', JSON.stringify(user)); localStorage.setItem('session-owner-id', user.id);
-    localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+    localStorage.setItem('d3m:accessToken', 'isolated-completion'); localStorage.setItem('d3m:refreshToken', 'isolated-completion');
+    localStorage.setItem('d3m:cachedUser', JSON.stringify(user)); localStorage.setItem('d3m:session-owner-id', user.id);
+    localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
   }, user);
   const ids = ['c0', 'c1', 'c2', 'c3', 'c4'];
   const cards = ids.map((id, i) => ({ id, category_cd: 'ELEC', title_txt: `점검 ${i}`, question_txt: `안전 점검 ${i}`, status_cd: i < 2 ? 'MASTERED' : 'LEARNING', difficulty_cd: 'EASY', card_type_cd: 'EXPLANATION', format_nm: '설명형', principle_txt: '안전 수칙', due_at: i === 4 ? '2026-10-25T00:00:00+09:00' : null }));
@@ -69,7 +69,7 @@ try {
   await page.clock.install({ time: new Date('2026-10-23T03:00:00Z') });
   const welcome = page.getByTestId('daily-learning-welcome');
   const quote = page.getByTestId('daily-welcome-quote');
-  const key = 'daily-learning-welcome:v1:' + encodeURIComponent(user.id);
+  const key = 'd3m:daily-learning-welcome:v1:' + encodeURIComponent(user.id);
   await page.goto(origin + '/eduapp/');
   await expect(welcome).toBeVisible();
   await expect(page.getByTestId('daily-welcome-streak')).toHaveText('2일');
@@ -91,7 +91,7 @@ try {
   for (const theme of ['light', 'dark']) for (const width of [320, 390]) {
     await page.evaluate(({ key, theme }) => {
       localStorage.removeItem(key);
-      localStorage.setItem('app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 }));
+      localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 }));
     }, { key, theme });
     await page.setViewportSize({ width, height: 844 });
     await page.reload(); await expect(welcome).toBeVisible(); await page.waitForTimeout(400);
@@ -105,7 +105,7 @@ try {
   for (const key of Object.keys(goals)) delete goals[key];
   for (const key of Object.keys(history)) delete history[key];
   todayDone = 0;
-  await page.evaluate(key => { localStorage.removeItem(key); localStorage.removeItem('srs-scheduler'); }, key);
+  await page.evaluate(key => { localStorage.removeItem(key); localStorage.removeItem('d3m:srs-scheduler'); }, key);
   await page.reload(); await expect(welcome).toBeVisible();
   await expect(page.getByTestId('daily-welcome-streak')).toHaveText('0일');
   await expect(page.getByText('오늘부터 한 걸음, 함께 시작해요', { exact: true })).toBeVisible();

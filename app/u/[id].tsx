@@ -11,6 +11,7 @@ import { usePublicProfile } from '../../src/hooks/useUserDirectory';
 import type { PublicProfile } from '../../src/domain/models/PublicProfile';
 import { ErrorState } from '../../src/components/ui/ErrorState';
 import { errorMessage } from '../../src/data/network/errors';
+import { contentColumn } from '../../src/theme/layout';
 
 export default function PublicProfileScreen() {
   const { theme, fontScale: fs } = useTheme();
@@ -42,7 +43,7 @@ function Body({ profile, c, fs }: { profile: PublicProfile; c: any; fs: number }
   const nothingShared = !profile.progress && profile.streakDays == null && !profile.emblems && profile.collectionCount == null;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48, ...contentColumn }} showsVerticalScrollIndicator={false}>
       {/* 헤더 카드 */}
       <View style={{ alignItems: 'center', paddingVertical: 8 }}>
         <Avatar uri={null} size={80} ring={2.5} ringColor={c.primary} />

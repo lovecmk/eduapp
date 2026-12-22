@@ -28,7 +28,16 @@ function readNumber(value: string | undefined, fallback: number): number {
 }
 
 
-const resolvedBase = resolveApiBaseUrl(readString(process.env.EXPO_PUBLIC_API_BASE_URL));
+/**
+ * 플랫폼과 같은 도메인에서 도는 웹 빌드는 **지금 열려 있는 주소**를 서버로 쓴다.
+ * CORS 가 필요 없고, 같은 산출물이 테스트·운영 도메인에서 그대로 돈다
+ * (scripts/build-web.mjs 가 켠다. 네이티브에는 location 이 없어 영향이 없다).
+ */
+const sameOrigin =
+  process.env.EXPO_PUBLIC_WEB_SAME_ORIGIN === 'true' && typeof window !== 'undefined'
+    ? readString(window.location?.origin)
+    : '';
+const resolvedBase = resolveApiBaseUrl(sameOrigin || readString(process.env.EXPO_PUBLIC_API_BASE_URL));
 const apiBaseUrl = resolvedBase.url;
 /** 받은 주소를 고쳐 썼다면 무엇을 고쳤는지 — 개발자 화면이 그대로 보여준다. */
 const baseUrlNote = resolvedBase.note;

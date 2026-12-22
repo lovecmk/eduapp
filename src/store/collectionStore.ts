@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import { COLLECTIBLE_BY_ID } from '../data/collectibles';
 import { evaluateRule, PACK_RULE_BY_ID, type PackRuleContext } from '../data/packRules';
 import {

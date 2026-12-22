@@ -17,8 +17,13 @@ export interface RemoteVersion {
   buildTime: string;
 }
 
-/** 배포 산출물의 루트를 기준으로 한 매니페스트 경로. */
-const VERSION_MANIFEST_PATH = 'version.json';
+/**
+ * 앱이 놓인 하위 경로(app.json `experiments.baseUrl`, 예: `/eduapp`).
+ * 상대 경로로 두면 `/eduapp/content/12` 에서 `/eduapp/content/version.json` 을 불러
+ * 새 배포를 영영 알아채지 못한다.
+ */
+const BASE_PATH = (process.env.EXPO_BASE_URL ?? '').replace(/\/+$/, '');
+const VERSION_MANIFEST_PATH = `${BASE_PATH}/version.json`;
 const FETCH_TIMEOUT_MS = 6_000;
 
 function isValidManifest(data: unknown): data is RemoteVersion {
@@ -73,27 +78,15 @@ export function isUpdateAvailable(remote: RemoteVersion): boolean {
 
 /**
  * 캐시를 깨고 최신 코드를 강제로 다시 불러온다(웹 전용).
- * ServiceWorker/Cache Storage 를 비우고, 캐시 버스팅 쿼리와 함께 하드 리로드.
+ * 캐시 버스팅 쿼리와 함께 하드 리로드한다.
+ *
+ * Cache Storage·ServiceWorker 는 도메인 단위라 건드리지 않는다. 이 앱은 둘 다 만들지 않고,
+ * 전부 지우면 같은 도메인에서 도는 플랫폼의 것까지 해제된다.
  */
 export async function applyUpdate(remote?: RemoteVersion): Promise<void> {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
 
-  try {
-    // 1) Cache Storage(PWA/ServiceWorker) 전부 제거
-    if (typeof caches !== 'undefined') {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((key) => caches.delete(key)));
-    }
-    // 2) 등록된 ServiceWorker 해제
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map((reg) => reg.unregister()));
-    }
-  } catch {
-    // 캐시 정리 실패는 무시하고 리로드는 강행한다.
-  }
-
-  // 3) 캐시 버스팅 쿼리와 함께 하드 리로드 → 최신 index.html/번들 로드
+  // 캐시 버스팅 쿼리와 함께 하드 리로드 → 최신 index.html/번들 로드
   //
   // 이전 버스팅 값은 **덮어쓴다.** 그냥 이어 붙이면 업데이트를 받을 때마다
   // 주소가 `?v=1&v=2&v=3…` 으로 길어진다(끝이 없다). 사용자가 그 주소를

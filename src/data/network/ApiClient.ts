@@ -7,12 +7,16 @@ import { secureStorage, StorageKeys } from '../storage/secureStorage';
 import { ApiError, kindOf, toApiError } from './errors';
 import { logger } from '../../utils/logger';
 import { enqueue, flushQueue, hasPendingWrites, setQueueSender, type QueuedWrite } from './offlineQueue';
+import { bridgeAuth, BRIDGE_HEADERS, BRIDGE_SESSION_PATH } from './bridgeAuth';
 import { emitSessionExpired } from './sessionEvents';
 import { getSessionEpoch, assertSessionEpoch as assertSession } from './sessionEpoch';
 
 /** 읽기 요청 재시도 정책 — 일시적 실패(연결 없음·5xx·429)에 한해 지수 백오프로 다시 시도. */
 const GET_RETRIES = 2;
 const RETRY_BASE_MS = 400;
+/** 다른 탭이 저장한 토큰이 이 탭의 localStorage 에 보이기까지 기다리는 시간. */
+const TAB_SYNC_MS = 150;
+const REFRESH_LOCK = 'd3m:token-refresh';
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -86,7 +90,7 @@ class ApiClient {
 
   private async request<T>(path: string, init: RequestInit = {}, isRetry = false, epoch = getSessionEpoch()): Promise<T> {
     assertSession(epoch);
-    const publicAuth = /^\/inner\/api\/v1\/auth\/(login|register)$/.test(path);
+    const publicAuth = /^\/inner\/api\/v1\/auth\/(login|register|bridge-session)$/.test(path);
     const token = publicAuth ? null : await secureStorage.getItem(StorageKeys.accessToken);
     assertSession(epoch);
     const controller = new AbortController();
@@ -163,7 +167,7 @@ class ApiClient {
     assertSession(epoch);
     if (current && current !== usedToken) return this.request<T>(path, init, true, epoch);
 
-    const refreshed = await this.refreshOnce(epoch);
+    const refreshed = await this.refreshOnce(epoch, usedToken);
     assertSession(epoch);
     if (refreshed) return this.request<T>(path, init, true, epoch);
 
@@ -186,9 +190,9 @@ class ApiClient {
    * 진행 중인 refresh 가 있으면 그 결과를 공유하고, 없으면 새로 시작한다(single-flight).
    * 완료되면 슬롯을 비워 다음 만료 때 다시 refresh 할 수 있게 한다.
    */
-  private refreshOnce(epoch: number): Promise<boolean> {
+  private refreshOnce(epoch: number, usedToken: string | null): Promise<boolean> {
     if (!this.refreshInFlight || this.refreshInFlight.epoch !== epoch) {
-      const flight = { epoch, promise: this.tryRefresh(epoch) };
+      const flight = { epoch, promise: this.refreshAcrossTabs(epoch, usedToken) };
       this.refreshInFlight = flight;
       flight.promise = flight.promise.finally(() => {
         if (this.refreshInFlight === flight) this.refreshInFlight = null;
@@ -197,7 +201,34 @@ class ApiClient {
     return this.refreshInFlight.promise;
   }
 
+  /**
+   * 웹은 탭마다 이 클래스가 따로 있어 위의 single-flight 가 탭 사이에는 통하지 않는다.
+   * 두 탭이 같은 refresh 토큰을 동시에 쓰면 회전형 서버가 늦은 쪽을 거절해 로그아웃된다.
+   * 브라우저 잠금으로 한 탭씩 돌리고, 기다리는 사이 다른 탭이 갱신했으면 그 토큰을 쓴다.
+   */
+  private async refreshAcrossTabs(epoch: number, usedToken: string | null): Promise<boolean> {
+    const locks = typeof navigator === 'undefined' ? undefined : (navigator as { locks?: LockManager }).locks;
+    if (!locks?.request) return this.tryRefresh(epoch);
+    const renewedElsewhere = async () => {
+      const current = await secureStorage.getItem(StorageKeys.accessToken);
+      assertSession(epoch);
+      return !!current && current !== usedToken;
+    };
+    const held = (await locks.query()).held?.some((lock) => lock.name === REFRESH_LOCK) ?? false;
+    return locks.request(REFRESH_LOCK, async () => {
+      if (await renewedElsewhere()) return true;
+      // 잠금 해제가 localStorage 전파보다 먼저 도착할 수 있다. 다른 탭을 기다렸다면
+      // 옛 토큰이 보여도 잠깐 뒤 한 번 더 본다 — 이미 쓴 refresh 토큰을 다시 내지 않게.
+      if (held) {
+        await sleep(TAB_SYNC_MS);
+        if (await renewedElsewhere()) return true;
+      }
+      return this.tryRefresh(epoch);
+    });
+  }
+
   private async tryRefresh(epoch: number): Promise<boolean> {
+    if (bridgeAuth.enabled) return this.renewFromBridge(epoch);
     const refreshToken = await secureStorage.getItem(StorageKeys.refreshToken);
     assertSession(epoch);
     if (!refreshToken) return false;
@@ -240,6 +271,32 @@ class ApiClient {
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  /**
+   * 웹(브릿지 전용)의 토큰 갱신 — 브릿지 세션이 아직 살아 있는지 다시 확인한다.
+   * 로그아웃했거나(401) 막힌 계정이면(403) 세션을 끝낸다.
+   */
+  private async renewFromBridge(epoch: number): Promise<boolean> {
+    try {
+      const data = await this.enterFromBridge<{ access_token?: string; user?: { id?: unknown } }>(epoch);
+      // 그 사이 브릿지 계정이 바뀌었으면 이어 쓰지 않는다. 앞사람 화면에 쌓인 기록이
+      // 뒷사람 토큰으로 나간다 — 세션을 끝내면 BridgeGate 가 새 사람으로 처음부터 연다.
+      const cached = await secureStorage.getItem(StorageKeys.cachedUser);
+      assertSession(epoch);
+      const before = cached ? (JSON.parse(cached) as { id?: unknown }).id : undefined;
+      if (!data.access_token || before === undefined || String(before) !== String(data.user?.id)) return false;
+      await secureStorage.setItem(StorageKeys.accessToken, data.access_token);
+      return true;
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return false;
+      throw error;
+    }
+  }
+
+  /** 브릿지 세션 쿠키를 앱 토큰으로 바꾼다(웹 전용). */
+  enterFromBridge<T>(epoch = getSessionEpoch()): Promise<T> {
+    return this.request<T>(BRIDGE_SESSION_PATH, { method: 'POST', headers: BRIDGE_HEADERS }, false, epoch);
   }
 
   private async clearTokens(epoch: number) {

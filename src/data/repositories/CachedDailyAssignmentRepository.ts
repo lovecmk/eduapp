@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../storage/appStorage';
 import { DailyAssignmentRepository, type TodayPlanDTO } from './DailyAssignmentRepository';
 import type { IDailyAssignmentRepository } from '../../domain/repositories/IDailyAssignmentRepository';
 import { secureStorage, StorageKeys } from '../storage/secureStorage';

@@ -95,7 +95,7 @@ export default function ShareScreen() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 12 }}>
           <Ionicons name="phone-portrait-outline" size={13} color={c.textSecondary} />
-          <Text style={{ color: c.textSecondary, fontSize: 11.5 * fs, fontFamily: fontMono }}>기기를 기울이면 광택이 흘러요 · 등급 {rarity.label}</Text>
+          <Text style={{ color: c.textSecondary, fontSize: 11.5 * fs, fontFamily: fontMono }}>{Platform.OS === 'web' ? '마우스를 움직이면' : '기기를 기울이면'} 광택이 흘러요 · 등급 {rarity.label}</Text>
         </View>
 
         <View style={{ width: '100%', maxWidth: 360, marginTop: 26 }}>

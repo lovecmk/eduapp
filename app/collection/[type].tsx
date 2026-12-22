@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, TextInput, FlatList, RefreshControl } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Image } from 'expo-image';
+import { CardImage } from '../../src/components/ui/CardImage';
 import { resolveCardImage } from '../../src/data/cardImages';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
@@ -22,6 +22,7 @@ import { useReportStore, REPORT_REASON_LABEL, type CardReport } from '../../src/
 import { useSrsStore } from '../../src/store/srsStore';
 import { dateKey } from '../../src/utils/dateKey';
 import type { LearningCard } from '../../src/domain/models/LearningCard';
+import { contentColumn } from '../../src/theme/layout';
 
 type CollectionType = 'today' | 'mastered' | 'learning' | 'saved' | 'liked' | 'reported';
 const TYPES: CollectionType[] = ['today', 'mastered', 'learning', 'saved', 'liked', 'reported'];
@@ -142,7 +143,7 @@ export default function CollectionScreen() {
 
       {/* 검색 + 필터 chip — 묶음 안에서 빠르게 찾기. 비어 있으면 숨긴다. */}
       {!isEmptyBase && (
-        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, backgroundColor: c.bg }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, backgroundColor: c.bg, ...contentColumn }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surfaceAlt, borderRadius: 12, borderWidth: 1, borderColor: c.border, paddingHorizontal: 12, height: 42 }}>
             <Ionicons name="search" size={17} color={c.textSecondary} />
             <TextInput
@@ -203,7 +204,7 @@ export default function CollectionScreen() {
           maxToRenderPerBatch={10}
           windowSize={7}
           removeClippedSubviews
-          contentContainerStyle={{ padding: 20, paddingTop: 12, flexGrow: 1 }}
+          contentContainerStyle={{ padding: 20, paddingTop: 12, flexGrow: 1, ...contentColumn }}
           ListEmptyComponent={
             <Animated.View entering={FadeIn} style={{ alignItems: 'center', paddingVertical: 60 }}>
               <Ionicons name="search-outline" size={34} color={c.textSecondary} style={{ marginBottom: 10 }} />
@@ -251,7 +252,7 @@ const CardRow = React.memo(function CardRow({
       style={[styles.row, { backgroundColor: c.surface, borderColor: c.border }]}
     >
       {image ? (
-        <Image source={image} style={styles.thumb} contentFit="cover" transition={200} />
+        <CardImage source={image} style={styles.thumb} contentFit="cover" transition={200} />
       ) : (
         <View style={[styles.thumb, { backgroundColor: accent + '18', alignItems: 'center', justifyContent: 'center' }]}>
           <Ionicons name={getCategoryIcon(card.category)} size={24} color={accent} />

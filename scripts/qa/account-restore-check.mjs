@@ -31,10 +31,10 @@ try {
   for (const scenario of ['reinstall-delayed', 'incorrect-local-choice', 'lookup-failed', 'conflict']) {
     const context = await browser.newContext({ viewport: { width: scenario === 'lookup-failed' ? 320 : 390, height: 844 } });
     await context.addInitScript(({ user, scenario }) => {
-      localStorage.setItem('accessToken', 'isolated-reinstall'); localStorage.setItem('refreshToken', 'isolated-reinstall');
-      localStorage.setItem('cachedUser', JSON.stringify(user)); localStorage.setItem('session-owner-id', user.id);
-      localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ days: ['2026-10-23'], day: '2026-10-23', quoteIndex: 0 }));
-      if (scenario === 'incorrect-local-choice') localStorage.setItem('faction', JSON.stringify({ state: { faction: 'flame' }, version: 0 }));
+      localStorage.setItem('d3m:accessToken', 'isolated-reinstall'); localStorage.setItem('d3m:refreshToken', 'isolated-reinstall');
+      localStorage.setItem('d3m:cachedUser', JSON.stringify(user)); localStorage.setItem('d3m:session-owner-id', user.id);
+      localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ days: ['2026-10-23'], day: '2026-10-23', quoteIndex: 0 }));
+      if (scenario === 'incorrect-local-choice') localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'flame' }, version: 0 }));
     }, { user, scenario });
     let failed = scenario === 'lookup-failed', serverFaction = scenario === 'conflict' ? null : 'frost';
     const writes = [];
@@ -88,10 +88,10 @@ try {
       await page.getByText('플레임', { exact: true }).click();
       await page.getByRole('button', { name: '플레임 진영으로 시작하기', exact: true }).click();
     }
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('faction') ?? '{}').state?.faction)).toBe('frost');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('d3m:faction') ?? '{}').state?.faction)).toBe('frost');
     await expect(page.getByTestId('home-hero')).toBeVisible();
     await expect(page.getByTestId('account-restore-notice')).toHaveCount(0);
-    const disk = await page.evaluate(() => Object.fromEntries(['srs-scheduler', 'attendance', 'app-settings', 'collection', 'card-likes', 'bookmarks'].map(key => [key, JSON.parse(localStorage.getItem(key) ?? '{}').state])));
+    const disk = await page.evaluate(() => Object.fromEntries(['srs-scheduler', 'attendance', 'app-settings', 'collection', 'card-likes', 'bookmarks'].map(key => [key, JSON.parse(localStorage.getItem("d3m:" + key) ?? '{}').state])));
     assert.equal(disk['srs-scheduler'].cards[card.id].reps, 3);
     assert.deepEqual(disk['srs-scheduler'].history['2026-9-22'], [card.id]);
     assert(disk.attendance.stamps['2026-9-22']);

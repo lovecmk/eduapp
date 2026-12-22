@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import type { CardTip } from '../domain/models/CardTip';
 
 // 현장 팁의 **로컬 사본** — 서버(`/inner/api/v1/cards/:id/tips`)에 닿지 못하거나 목업 모드일 때

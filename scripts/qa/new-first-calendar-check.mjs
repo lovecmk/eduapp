@@ -24,10 +24,10 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const user = { id: 'order-qa', user_nm: '점검 사용자', nickname: 'QA', role_cd: 'USER', membership_cd: 'BASIC', status_cd: 'A' };
   await context.addInitScript(user => {
-    localStorage.setItem('accessToken', 'isolated-order'); localStorage.setItem('refreshToken', 'isolated-order');
-    localStorage.setItem('cachedUser', JSON.stringify(user)); localStorage.setItem('session-owner-id', user.id);
-    localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
-    localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: '2026-10-26', quoteIndex: 0 }));
+    localStorage.setItem('d3m:accessToken', 'isolated-order'); localStorage.setItem('d3m:refreshToken', 'isolated-order');
+    localStorage.setItem('d3m:cachedUser', JSON.stringify(user)); localStorage.setItem('d3m:session-owner-id', user.id);
+    localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+    localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ day: '2026-10-26', quoteIndex: 0 }));
   }, user);
   const base = { category_cd: 'ELEC', format_nm: '상황형', card_type_cd: 'EXPLANATION', difficulty_cd: 'EASY', study_seconds: 30, principle_txt: '안전 원칙을 확인합니다.', answer_txt: '안전 조치', due_at: null };
   const fresh = Array.from({ length: 3 }, (_, i) => ({ ...base, id: `new-${i}`, status_cd: 'NEW', title_txt: `신규 ${i + 1}`, question_txt: `신규 ${i + 1}번 문제` }));
@@ -60,7 +60,7 @@ try {
   await page.goto(origin + '/eduapp/');
   const today = page.getByTestId('learning-calendar-day-2026-9-26');
   for (const theme of ['light', 'dark']) for (const width of [320, 390]) {
-    await page.evaluate(theme => localStorage.setItem('app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
+    await page.evaluate(theme => localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
     await page.setViewportSize({ width, height: 844 });
     await page.reload();
     await expect(today).toHaveAttribute('aria-label', /복습 일정 2장/);

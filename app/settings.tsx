@@ -3,11 +3,12 @@ import { View, Text, ScrollView, Platform, Pressable, Modal, StyleSheet, Linking
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../src/data/storage/appStorage';
 import { Image } from 'expo-image';
 import { checkAppUpdateNow, applyCheckedUpdate } from '../src/data/update/manualUpdateCheck';
 import { useTheme } from '../src/theme/ThemeProvider';
 import { useSettingsStore, type ThemeMode, type FontScale } from '../src/store/settingsStore';
+import { bridgeAuth, openBridge } from '../src/data/network/bridgeAuth';
 import { useAuthStore } from '../src/store/authStore';
 import { resetAllLocalData } from '../src/store/resetAppData';
 import { clearSessionOwner } from '../src/store/sessionScope';
@@ -325,18 +326,20 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
                 description="진행도 · 스트릭 · 엠블럼 공개 여부"
                 onPress={go('privacy', ROUTES.privacy)}
               />
-              <SettingsItem
-                anchorId="biometric"
-                icon="finger-print-outline"
-                label="생체인증 잠금"
-                description="앱을 열 때 Face ID · 지문으로 확인해요"
-                right={<Switch label="생체인증 잠금" value={biometricLoginEnabled} onValueChange={(v) => { void onToggleBiometric(v); }} />}
-              />
+              {Platform.OS !== 'web' && (
+                <SettingsItem
+                  anchorId="biometric"
+                  icon="finger-print-outline"
+                  label="생체인증 잠금"
+                  description="앱을 열 때 Face ID · 지문으로 확인해요"
+                  right={<Switch label="생체인증 잠금" value={biometricLoginEnabled} onValueChange={(v) => { void onToggleBiometric(v); }} />}
+                />
+              )}
               <SettingsItem
                 anchorId="logout"
                 icon="log-out-outline"
-                label="로그아웃"
-                description="이 기기에서 계정 연결을 해제해요"
+                label={bridgeAuth.enabled ? '브릿지로 돌아가기' : '로그아웃'}
+                description={bridgeAuth.enabled ? '로그아웃은 브릿지에서 할 수 있어요' : '이 기기에서 계정 연결을 해제해요'}
                 onPress={() => setLogoutOpen(true)}
               />
             </SettingsGroup>
@@ -746,12 +749,14 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
       </CenterModal>
 
       {/* 로그아웃 확인 */}
-      <CenterModal visible={logoutOpen} onClose={() => setLogoutOpen(false)} title="로그아웃" icon="log-out-outline">
+      <CenterModal visible={logoutOpen} onClose={() => setLogoutOpen(false)} title={bridgeAuth.enabled ? '브릿지로 돌아가기' : '로그아웃'} icon="log-out-outline">
         <View style={{ alignItems: 'center' }}>
           <Text style={{ color: c.textSecondary, fontSize: 13 * fs, lineHeight: 20, textAlign: 'center', marginBottom: 20 }}>
-            학습 기록은 계정에 그대로 남아요.{'\n'}다시 로그인하면 이어서 학습할 수 있어요.
+            {bridgeAuth.enabled
+              ? '브릿지에서 로그아웃하면\n이 서비스도 함께 로그아웃돼요.'
+              : '학습 기록은 계정에 그대로 남아요.\n다시 로그인하면 이어서 학습할 수 있어요.'}
           </Text>
-          <Button label="로그아웃" onPress={() => { void doLogout(); }} style={{ width: '100%' }} />
+          <Button label={bridgeAuth.enabled ? '브릿지로 이동' : '로그아웃'} onPress={() => { if (bridgeAuth.enabled) openBridge(); else void doLogout(); }} style={{ width: '100%' }} />
           <Pressable accessibilityRole="button" onPress={() => setLogoutOpen(false)} style={{ paddingVertical: 14 }}>
             <Text style={{ color: c.textSecondary, fontWeight: '600', fontFamily: fontCute }}>취소</Text>
           </Pressable>

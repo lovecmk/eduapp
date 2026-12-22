@@ -9,6 +9,7 @@
     "ios": "expo run:ios",
     "ios:sideload": "zsh scripts/build-ios-sideload.sh",
     "web": "expo start --web --offline",
+    "build:web": "node scripts/build-web.mjs",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -22,6 +23,7 @@
     "test:ui": "node scripts/qa/ui-audit-check.mjs",
     "test:learning-ui": "node scripts/qa/learning-interaction-check.mjs",
     "test:card-ui": "node scripts/qa/card-presentation-check.mjs",
+    "test:web-host": "node scripts/qa/web-host-check.mjs",
     "test:single-choice": "node scripts/qa/single-choice-check.mjs"
   },
   "dependencies": {

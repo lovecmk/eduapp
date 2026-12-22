@@ -4,6 +4,7 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { logger } from '../../utils/logger';
+import { webKey } from './webNamespace';
 
 const isWeb = Platform.OS === 'web';
 
@@ -74,7 +75,7 @@ export const secureStorage = {
     mirror.set(key, value);
     if (isWeb) {
       try {
-        globalThis.localStorage?.setItem(key, value);
+        globalThis.localStorage?.setItem(webKey(key), value);
       } catch {
         /* no-op */
       }
@@ -88,7 +89,7 @@ export const secureStorage = {
     mirror.delete(key);
     if (isWeb) {
       try {
-        globalThis.localStorage?.removeItem(key);
+        globalThis.localStorage?.removeItem(webKey(key));
       } catch {
         /* no-op */
       }
@@ -102,7 +103,7 @@ export const secureStorage = {
 async function readItem(key: string): Promise<string | null> {
   if (isWeb) {
     try {
-      return globalThis.localStorage?.getItem(key) ?? null;
+      return globalThis.localStorage?.getItem(webKey(key)) ?? null;
     } catch {
       return null;
     }

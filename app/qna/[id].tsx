@@ -18,6 +18,7 @@ import {
 } from '../../src/hooks/useQna';
 import { toast } from '../../src/store/toastStore';
 import { errorMessage } from '../../src/data/network/errors';
+import { contentColumn } from '../../src/theme/layout';
 
 export default function QnaDetailScreen() {
   const { theme, fontScale: fs } = useTheme();
@@ -67,7 +68,7 @@ export default function QnaDetailScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScreenHeader title="질문 & 답변" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 20, ...contentColumn }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* 여기서도 알린다 — 목록만 보고 들어온 사람은 커뮤니티 화면의 안내를 놓친다.
               답변을 쓰기 직전이라, '이 답변이 누구에게 가는가'는 여기서 더 중요하다. */}
 
@@ -105,7 +106,7 @@ export default function QnaDetailScreen() {
 
         {/* 답변 입력 */}
         <View style={[styles.inputBar, { backgroundColor: c.surface, borderTopColor: c.border }]}>
-          <View style={[styles.inputRow, { backgroundColor: c.surfaceAlt, borderColor: focused ? c.primary : c.border }]}>
+          <View style={[styles.inputRow, contentColumn, { backgroundColor: c.surfaceAlt, borderColor: focused ? c.primary : c.border }]}>
             <TextInput
               accessibilityLabel="답변 입력"
               value={draft} onChangeText={setDraft} onFocus={() => setFocused(true)}

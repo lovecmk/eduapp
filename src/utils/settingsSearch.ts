@@ -10,12 +10,13 @@ const MAX_RESULTS = 20;
  */
 export function searchSettings(
   query: string,
-  options: { collectionEnabled?: boolean } = {},
+  options: { collectionEnabled?: boolean; web?: boolean } = {},
 ): SettingsEntry[] {
   if (normalize(query).length === 0) return [];
 
   return SETTINGS_INDEX
     .filter((e) => e.requires !== 'collectionEnabled' || options.collectionEnabled)
+    .filter((e) => !e.nativeOnly || !options.web)
     .map((entry) => ({
       entry,
       score: bestScore(

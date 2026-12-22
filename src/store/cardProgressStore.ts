@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/storage/appStorage';
 import type { CardStatus } from '../domain/models/LearningCard';
 
 // 카드별 학습 상태(학습전 new / 학습중 learning / 학습완료 mastered)의 '단일 진실 원천'.

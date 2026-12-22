@@ -24,10 +24,10 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Los_Angeles' });
   const user = { id: 'completion-qa', user_nm: '점검 사용자', nickname: 'QA', role_cd: 'USER', membership_cd: 'BASIC', status_cd: 'A' };
   await context.addInitScript(user => {
-    localStorage.setItem('accessToken', 'isolated-completion'); localStorage.setItem('refreshToken', 'isolated-completion');
-    localStorage.setItem('cachedUser', JSON.stringify(user)); localStorage.setItem('session-owner-id', user.id);
-    localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ days: ['2026-10-23', '2026-10-24'], day: '2026-10-24', quoteIndex: 0 }));
-    localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+    localStorage.setItem('d3m:accessToken', 'isolated-completion'); localStorage.setItem('d3m:refreshToken', 'isolated-completion');
+    localStorage.setItem('d3m:cachedUser', JSON.stringify(user)); localStorage.setItem('d3m:session-owner-id', user.id);
+    localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ days: ['2026-10-23', '2026-10-24'], day: '2026-10-24', quoteIndex: 0 }));
+    localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
   }, user);
   const ids = ['c0', 'c1', 'c2', 'c3', 'c4'];
   const cards = ids.map((id, i) => ({ id, category_cd: 'ELEC', title_txt: `점검 ${i}`, question_txt: `안전 점검 ${i}`, status_cd: i < 2 ? 'MASTERED' : 'LEARNING', difficulty_cd: 'EASY', card_type_cd: 'EXPLANATION', format_nm: '설명형', principle_txt: '안전 수칙', due_at: i === 4 ? '2026-10-25T00:00:00+09:00' : null }));
@@ -92,7 +92,7 @@ try {
   await expect(date('2026-9-25').getByTestId('learning-review-dot')).toHaveCount(1);
   for (const text of ['오늘 출석 완료!', '오늘 출석 도장 찍기', '한국 시간 기준 · 주말·공휴일에도 복습은 가능해요']) await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   for (const theme of ['light', 'dark']) for (const width of [320, 390]) {
-    await page.evaluate(theme => localStorage.setItem('app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
+    await page.evaluate(theme => localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { themeMode: theme, fontScale: 'xlarge' }, version: 2 })), theme);
     await page.setViewportSize({ width, height: 844 }); await go();
     const grid = page.getByTestId('learning-completion-grid'); await grid.scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);

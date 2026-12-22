@@ -25,13 +25,13 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Los_Angeles' });
   const user = { id: 'calendar-qa', user_nm: '점검 사용자', nickname: 'QA', email_addr: 'qa@example.test', membership_cd: 'BASIC', role_cd: 'USER', status_cd: 'A', created_at: '2026-10-01T00:00:00Z' };
   await context.addInitScript(user => {
-    localStorage.setItem('accessToken', 'isolated-calendar-access');
-    localStorage.setItem('refreshToken', 'isolated-calendar-refresh');
-    localStorage.setItem('cachedUser', JSON.stringify(user));
-    localStorage.setItem('session-owner-id', user.id);
-    localStorage.setItem(`daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ days: ['2026-10-23', '2026-10-24'], day: '2026-10-24', quoteIndex: 0 }));
-    localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
-    localStorage.setItem('app-settings', JSON.stringify({ state: { themeMode: 'light', fontScale: 'medium' }, version: 2 }));
+    localStorage.setItem('d3m:accessToken', 'isolated-calendar-access');
+    localStorage.setItem('d3m:refreshToken', 'isolated-calendar-refresh');
+    localStorage.setItem('d3m:cachedUser', JSON.stringify(user));
+    localStorage.setItem('d3m:session-owner-id', user.id);
+    localStorage.setItem(`d3m:daily-learning-welcome:v1:${encodeURIComponent(user.id)}`, JSON.stringify({ days: ['2026-10-23', '2026-10-24'], day: '2026-10-24', quoteIndex: 0 }));
+    localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+    localStorage.setItem('d3m:app-settings', JSON.stringify({ state: { themeMode: 'light', fontScale: 'medium' }, version: 2 }));
   }, user);
   const fresh = { id: 'new-card', category_cd: 'ELEC', sub_category_nm: '배선', question_txt: '신규 문제는 주말에 열리지 않습니다', title_txt: '새 카드', format_nm: '설명형', card_type_cd: 'EXPLANATION', status_cd: 'NEW', difficulty_cd: 'EASY', study_seconds: 30, principle_txt: '안전 점검', due_at: null };
   const review = { ...fresh, id: 'review-card', title_txt: '복습 카드', question_txt: '복습 문제는 주말에도 가능합니다', status_cd: 'LEARNING', due_at: '2026-10-24T00:00:00+09:00' };

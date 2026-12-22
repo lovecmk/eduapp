@@ -29,6 +29,8 @@ interface AuthState {
    * 문장을 그대로 보여준다.
    */
   sessionEndedReason: string | null;
+  /** 마지막 세션 복구가 실패한 이유 — 브릿지 전용 웹의 입구가 안내를 고른다(BridgeGate). */
+  restoreError: ApiError | null;
   /**
    * 이 세션이 **저장된 토큰으로 되살아났는가** — 생체인증 잠금의 대상.
    *
@@ -92,6 +94,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   bootstrapped: false,
   error: null,
   sessionEndedReason: null,
+  restoreError: null,
   needsUnlock: false,
 
   unlock: () => set({ needsUnlock: false }),
@@ -159,7 +162,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (epoch !== getSessionEpoch()) return;
         await bindSession(user);
         if (epoch !== getSessionEpoch()) return;
-        set({ user, bootstrapped: true, sessionEndedReason: null, needsUnlock: !!user });
+        set({ user, bootstrapped: true, sessionEndedReason: null, restoreError: null, needsUnlock: !!user });
       } catch (e) {
         if (epoch !== getSessionEpoch()) return;
         await bindSession(null);
@@ -173,6 +176,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           bootstrapped: true,
           needsUnlock: false,
           sessionEndedReason: rejected ? sessionEndedMessage(err) : null,
+          restoreError: err,
         });
       } finally {
         restoreInFlight = null;

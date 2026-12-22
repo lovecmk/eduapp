@@ -17,6 +17,7 @@ import {
   MIT_LICENSE_TEXT,
   type LegalBlock,
 } from '../src/constants/legal';
+import { contentColumn } from '../src/theme/layout';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -66,7 +67,7 @@ export default function LegalScreen() {
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: 16, paddingBottom: 56 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 56, ...contentColumn }}
           showsVerticalScrollIndicator={false}
         >
           <MeasureOffset>

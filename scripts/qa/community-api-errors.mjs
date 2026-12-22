@@ -19,10 +19,10 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch(process.platform === 'win32' ? { channel: 'msedge' } : {});
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await ctx.addInitScript(() => {
-  localStorage.setItem('accessToken', 'isolated-ui-test');
-  localStorage.setItem('refreshToken', 'isolated-ui-test');
-  localStorage.setItem('session-owner-id', '900001');
-  localStorage.setItem('faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
+  localStorage.setItem('d3m:accessToken', 'isolated-ui-test');
+  localStorage.setItem('d3m:refreshToken', 'isolated-ui-test');
+  localStorage.setItem('d3m:session-owner-id', '900001');
+  localStorage.setItem('d3m:faction', JSON.stringify({ state: { faction: 'frost' }, version: 0 }));
 });
 const paths = []; const errors = [];
 let fail = true;

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../storage/appStorage';
 import { toApiError } from './errors';
 import { logger } from '../../utils/logger';
 
