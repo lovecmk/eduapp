@@ -17,12 +17,6 @@
 - [ ] `npm run release` — 버전을 올리고 APK·태그·OTA 까지 한 번에
 - [ ] 실제 휴대폰에서: 로그인 유지, 사진 카드, 확대 보기, 로그아웃 → 다시 로그인
 
-클라우드에서 확인하지 못한 화면 검사 6개는 여기서 돌린다. 클라우드의 브라우저가 구버전이라 이번 변경 전 코드에서도
-같은 자리에서 멈췄다. 회사 PC 에서도 실패하면 진짜 문제다.
-
-- [ ] `npx expo export --platform web --output-dir dist` 다음, 아래를 하나씩 `node scripts/qa/<이름>.mjs dist`
-  - `account-restore-check` · `daily-welcome-check` · `home-quote-check`
-  - `learning-completion-check` · `learning-calendar-check` · `new-first-calendar-check`
 
 ## 2. 브릿지 저장소
 
@@ -57,6 +51,8 @@ eduapp 저장소의 docs/WEB_DEPLOY.md 1장을 읽고 이 브릿지 저장소에
 
 - [ ] `npm run build:web` → `dist-web/` (경로가 `/eduapp` 이 아니면 `-- --base /경로`)
 - [ ] `npm run test:web-host -- dist-web` — 14개 통과
+- [ ] `npm run test:web-learning -- dist-web` — `"failures":[]`
+- [ ] 실제 휴대폰의 크롬·사파리·카카오톡 안 브라우저로 카드 한 장씩 풀어 보기
 
 ## 4. 서버에 올리기
 

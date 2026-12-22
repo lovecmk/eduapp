@@ -40,7 +40,9 @@ try {
     if (!url.pathname.startsWith('/inner/api/v1/')) { assert.equal(url.origin, origin); return route.continue(); }
     const path = url.pathname.slice('/inner/api/v1'.length);
     let body = {};
-    if (path === '/auth/me') body = user;
+    // 직무 · 경력은 필수라, 비어 있으면 홈 대신 학습 프로필 화면이 열린다.
+    if (path === '/settings') body = { job: '전기 안전관리', experience: '3년 미만' };
+    else if (path === '/auth/me') body = user;
     else if (path === '/cards') body = [...fresh, ...backlog];
     else if (path === '/learning/today') body = { day: '2026-9-26', cards: deck.map(card => ({ ...card, done: completed.has(card.id) })), target_count: 5, done_count: completed.size, difficulty_cd: 'EASY' };
     else if (path === '/learning/quota') body = { limit: 3, used: 0 };
@@ -79,8 +81,7 @@ try {
     await expect(front).toContainText(card.question_txt);
     await page.getByRole('button', { name: '카드 뒤집기', exact: true }).click();
     await page.waitForTimeout(450);
-    await page.getByText('알고 있어요', { exact: true }).click();
-    if (card.id.startsWith('new-')) await page.getByLabel('난이도 쉬움 — 바로 알았어요').click();
+    await page.getByTestId('card-rating-buttons').getByRole('button', { name: '쉬워요', exact: true }).click();
     await page.waitForTimeout(500);
   }
   await page.goto(origin + '/eduapp/');

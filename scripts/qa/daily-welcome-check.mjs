@@ -44,7 +44,9 @@ try {
     const path = url.pathname.slice('/inner/api/v1'.length);
     if (route.request().method() !== 'GET') writes.push(path);
     let body = {};
-    if (path === '/auth/me') body = user;
+    // 직무 · 경력은 필수라, 비어 있으면 홈 대신 학습 프로필 화면이 열린다.
+    if (path === '/settings') body = { job: '전기 안전관리', experience: '3년 미만' };
+    else if (path === '/auth/me') body = user;
     else if (path === '/cards') body = cards;
     else if (path === '/learning/today') body = { day: '2026-9-23', target_count: 5, done_count: todayDone, difficulty_cd: 'EASY', cards: cards.map((card, i) => ({ ...card, kind: i < 3 ? 'NEW' : 'REVIEW', done: i < todayDone })) };
     else if (path === '/learning/quota') body = { limit: 3, used: 3 };

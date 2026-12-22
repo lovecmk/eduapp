@@ -19,6 +19,7 @@ jest.mock('../../network/offlineQueue', () => ({
   enqueue: jest.fn(() => Promise.resolve()),
   flushQueue: jest.fn(() => Promise.resolve(0)),
   hasPendingWrites: jest.fn(() => Promise.resolve(false)),
+  queueOwner: jest.fn(() => ({ userId: null, sourceId: undefined })),
   setQueueSender: jest.fn(),
 }));
 

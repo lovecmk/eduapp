@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, Modal, ScrollView, type StyleProp, type TextStyle } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Modal, ScrollView, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -38,6 +38,8 @@ export function CenterModal({
   const { theme, fontScale } = useTheme();
   const c = theme.colors;
   const isBottom = position === 'bottom';
+  // 낮은 화면(자판이 올라온 휴대폰 · 가로 화면)에서도 제목과 닫기 버튼이 밖으로 밀려나지 않게 한다.
+  const room = useWindowDimensions().height - (isBottom ? 96 : 118);
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.92);
   const slide = useSharedValue(40);
@@ -87,7 +89,7 @@ export function CenterModal({
             </Pressable>
           </View>
           <ScrollView
-            style={{ maxHeight: contentMaxHeight ?? (isBottom ? 420 : 460) }}
+            style={{ maxHeight: Math.max(120, Math.min(contentMaxHeight ?? (isBottom ? 420 : 460), room)) }}
             contentContainerStyle={{ padding: 20 }}
             showsVerticalScrollIndicator={false}
           >

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Text, View, Pressable } from 'react-native';
+import { Text, View, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -119,6 +119,8 @@ export default function TabsLayout() {
   // 세션이 없으면 탭을 그리지 않는다 — 루트의 인증 가드가 로그인으로 보낼 때까지 한 박자
   // 동안이라도 탭이 마운트되면, 각 화면의 쿼리가 토큰 없이 서버로 나간다(웹에서 /cards 를
   // 로그아웃 상태로 열면 오늘의 학습·설정 요청이 401 로 줄줄이 떨어지는 것이 보였다).
+  // 브라우저에서 휴대폰을 눕히면(앱은 세로 고정) 높이가 400px 도 안 된다. 카드가 읽히도록 학습 화면의 앱바를 접는다.
+  const compact = useWindowDimensions().height < 480 && Platform.OS === 'web';
   const signedOut = useAuthStore((s) => s.bootstrapped && !s.user);
   if (signedOut) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (
@@ -150,7 +152,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: '홈' }} />
       {/* 학습 탭은 카드(perspective/rotateY 변환 + 큰 콘텐츠)라 교차 페이드 시 잔상이 강하게 남는다.
           이 화면만 페이드를 끄고 즉시 전환해(잔상 원천 제거) 깔끔하게 넘긴다. */}
-      <Tabs.Screen name="cards" options={{ title: '학습', animation: 'none' }} />
+      <Tabs.Screen name="cards" options={{ title: '학습', animation: 'none', headerShown: !compact }} />
       <Tabs.Screen name="review" options={{ title: '복습' }} />
       <Tabs.Screen name="community" options={{ title: '커뮤니티' }} />
       <Tabs.Screen name="mypage" options={{ title: 'MY' }} />

@@ -142,6 +142,9 @@ function CardsContent() {
   const backBody = useScrollHasMore();
   const quizBody = useScrollHasMore();
   const frontBody = useScrollHasMore();
+  const { resetToTop: resetBackHint } = backBody;
+  const { resetToTop: resetQuizHint } = quizBody;
+  const { resetToTop: resetFrontHint } = frontBody;
   const [exiting, setExiting] = useState(false);
   const actionLocked = useRef(false);
   const focused = useRef(true);
@@ -200,7 +203,8 @@ function CardsContent() {
   const resetBackScroll = useCallback(() => {
     ignoreBodyScrollFor(150);
     backScrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [ignoreBodyScrollFor]);
+    resetBackHint();
+  }, [ignoreBodyScrollFor, resetBackHint]);
   const BODY_SCROLL_TAP_GUARD_MS = 260;
 
   // 퀴즈 미풀이 상태에서 넘기려 할 때 잠깐 노출되는 안내.
@@ -459,7 +463,8 @@ function CardsContent() {
     const t = setTimeout(() => {
       // 우리가 올린 움직임이다 — '방금 스크롤함'으로 세면 곧바로 이어지는
       // 탭(해설 보러 뒤집기)이 삼켜진다. 애니메이션이 끝날 때까지 눈감는다.
-      ignoreBodyScrollFor(400);
+      // 웹은 끝 신호가 0.1초 늦게 오고, 느린 휴대폰에서는 움직임 자체가 1초 가까이 걸린다.
+      ignoreBodyScrollFor(Platform.OS === 'web' ? 1500 : 400);
       quizScrollRef.current?.scrollToEnd({ animated: true });
     }, 60);
     return () => clearTimeout(t);
@@ -471,13 +476,15 @@ function CardsContent() {
     reviewPageIndex.current = index;
     quizScrollRef.current?.scrollTo({ y: 0, animated: false });
     frontScrollRef.current?.scrollTo({ y: 0, animated: false });
+    resetQuizHint();
+    resetFrontHint();
     // 뒷면도 함께 맨 위로 되돌린다(스크롤 판정도 그때 함께 지워진다).
     //
     // 스크롤 위치는 카드가 바뀌어도 남는다. 그냥 두면 앞 카드에서 해설을 끝까지
     // 내려 읽은 사람은 **다음 카드의 해설을 중간부터** 보게 된다 — 첫 문장이
     // 대개 '무엇이 문제인가'라, 그 한 줄을 건너뛰면 카드가 통째로 읽히지 않는다.
     resetBackScroll();
-  }, [card?.id, index, resetBackScroll]);
+  }, [card?.id, index, resetBackScroll, resetQuizHint, resetFrontHint]);
 
   // 화면 이탈/카드 전환 시 예약된 타이머 정리.
   useEffect(() => () => {
@@ -672,6 +679,12 @@ function CardsContent() {
     }
     doFlip();
   }, [exiting, index, flipTarget, card, quizRevealed, shakeMustSolve, doFlip]);
+
+  // 아래 '카드 뒤집기' 줄은 본문 밖의 버튼이다 — 관성 스크롤이 남아 있어도 누른 대로 뒤집는다.
+  const onFlipButton = useCallback(() => {
+    bodyScrolledAtRef.current = 0;
+    onCardPress();
+  }, [onCardPress]);
 
   const onBackPress = useCallback((event?: GestureResponderEvent) => {
     event?.stopPropagation();
@@ -1081,7 +1094,8 @@ function CardsContent() {
       <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: CARD_SHADOW_SPILL, width: '100%', maxWidth: COLUMN_MAX, alignSelf: 'center' }}>
         <Animated.View
           {...(isSwipeTrack ? panResponder.panHandlers : {})}
-          style={{ flex: 1, transform: [{ translateX }, { translateY: cardTranslateY }, { scale: cardScale }], opacity: cardCombinedOpacity }}
+          // 웹에서 글자 위를 끌면 글자 선택이 스와이프를 가로챈다 — 끌어서 넘기는 화면에서는 선택을 끈다.
+          style={{ ...(isSwipeTrack && Platform.OS === 'web' ? { userSelect: 'none' as const } : null), flex: 1, transform: [{ translateX }, { translateY: cardTranslateY }, { scale: cardScale }], opacity: cardCombinedOpacity }}
         >
          {/* 카드 면을 담는 상자.
 
@@ -1154,8 +1168,10 @@ function CardsContent() {
             {isQuiz ? (
               /* 퀴즈형: 상황·문제 + 앞면 정답 선택 UI.
                  답을 고르면 아래에 '정답/오답' 피드백이 새로 붙어 내용이 길어진다 —
-                 카드 경계에서 반으로 잘리지 않도록 스크롤 영역으로 감싸고 가림막을 얹는다. */
-              <View style={{ flex: 1, minHeight: 0 }}>
+                 카드 경계에서 반으로 잘리지 않도록 스크롤 영역으로 감싸고 가림막을 얹는다.
+                 key 로 설명형과 나눈다 — 없으면 카드 종류가 바뀔 때 같은 스크롤 상자를 다시 써서
+                 onLayout 이 오지 않고, 보기가 가려졌는데도 '더 있어요'가 뜨지 않는다. */
+              <View key="quiz" style={{ flex: 1, minHeight: 0 }}>
                 <ScrollView
                   testID="learning-card-quiz-scroll"
                   ref={quizScrollRef}
@@ -1198,7 +1214,7 @@ function CardsContent() {
             ) : (
               /* 설명형 앞면 — 질문과 타이머 사이에 고정 간격을 두고,
                  긴 본문은 카드 안에서 스크롤한다. */
-              <View style={{ flex: 1, minHeight: 0 }}>
+              <View key="explain" style={{ flex: 1, minHeight: 0 }}>
                 <ScrollView
                   testID="learning-card-front-scroll"
                   ref={frontScrollRef}
@@ -1337,7 +1353,7 @@ function CardsContent() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="카드 뒤집기"
-              onPress={onCardPress}
+              onPress={onFlipButton}
               disabled={exiting}
               style={{ height: controlsHeight, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 12 }}
             >
@@ -1367,7 +1383,7 @@ function CardsContent() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="카드 뒤집기"
-              onPress={onCardPress}
+              onPress={onFlipButton}
               disabled={exiting}
               style={{ height: controlsHeight, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 12 }}
             >

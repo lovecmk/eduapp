@@ -132,5 +132,17 @@ export function useScrollHasMore() {
     [sync],
   );
 
-  return { hasMore, overflowing, progress, ratio, scrollProps };
+  /**
+   * 내용을 갈아 끼우며 맨 위로 되돌렸을 때 부른다.
+   *
+   * 브라우저는 짧아진 내용에 맞춰 위치를 스스로 0 으로 당기면 scroll 이벤트를 주지 않을
+   * 수 있다. 앞 내용의 위치가 남으면 새 내용이 길어도 '더 없음'으로 판단한다 — 휴대폰
+   * 크기에서 다음 문제의 보기가 가려졌는데 안내가 뜨지 않았다.
+   */
+  const resetToTop = useCallback(() => {
+    offsetRef.current = 0;
+    sync();
+  }, [sync]);
+
+  return { hasMore, overflowing, progress, ratio, scrollProps, resetToTop };
 }
