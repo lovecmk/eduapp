@@ -15,6 +15,11 @@ https://bridge.kfpa.or.kr/inner/api/v1/…   ← 이미 운영 중인 앱 API (+
 
 ---
 
+> **2026-12-23 결정: nginx 설정 없이 연다.** 웹 파일을 kfpa 백엔드 실행 파일에 넣어
+> `https://bridge.kfpa.or.kr/inner/api/v1/eduapp/` 로 내보낸다(kfpa `BE/daily3min/web`).
+> 빌드는 PowerShell 에서 `npm run build:web -- --base /inner/api/v1/eduapp` 이고, 갱신 절차는 kfpa
+> `BE/daily3min/DEPLOY.md` 2-1 이 정본이다. 아래의 `/eduapp` 주소와 §2(nginx)·§3 의 올리는 순서는 쓰지 않는다.
+
 ## 1. 서버·브릿지에서 할 일
 
 **웹은 브릿지에 로그인한 사람만 들어온다.** 앱에 아이디·비밀번호 화면이 없고, 열 때마다 브릿지 세션을
@@ -52,7 +57,7 @@ https://bridge.kfpa.or.kr/inner/api/v1/…   ← 이미 운영 중인 앱 API (+
 
 ### 1-2. 프론트 (`FE/bridge`) — 구현 완료(kfpa dev `e59309baf`), 운영 배포 대기
 
-- [내 정보] 판의 '하루3분ON' 링크. `/eduapp/version.json` 이 열릴 때만 나타나므로 배포 순서를 가리지 않는다.
+- [내 정보] 판의 '하루3분ON' 링크. 웹 앱의 `version.json` 이 열릴 때만 나타나므로 배포 순서를 가리지 않는다.
 - 로그아웃하면 `d3m:accessToken` 을 지워 열려 있던 하루3분ON 탭도 바로 닫는다.
 
 ### 1-3. 인프라

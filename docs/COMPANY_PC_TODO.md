@@ -22,6 +22,7 @@
 
 - [x] 백엔드 `49f8d22ec` · 프론트(`FE/bridge`) `e59309baf`. 내용은 [WEB_DEPLOY.md](./WEB_DEPLOY.md) §1
 - [ ] 운영 배포(백엔드 · 브릿지 프론트) — 배포 담당자
+- 웹 화면은 백엔드에 함께 들어 있다. 3·4 의 nginx·파일 올리기는 하지 않는다([WEB_DEPLOY.md](./WEB_DEPLOY.md) 머리말)
 
 ## 3. 웹 배포본 만들기
 
