@@ -17,7 +17,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 });
 
 import { selectAccountSettings, useSettingsStore } from '../settingsStore';
-import { DEFAULT_ACCOUNT_SETTINGS } from '../../domain/models/UserSettings';
+import { DEFAULT_ACCOUNT_SETTINGS, decideSettingsSync } from '../../domain/models/UserSettings';
 
 /** 앞사람이 자기 취향대로 맞춰 둔 상태를 만든다. */
 function seedPreviousUser() {
@@ -85,15 +85,16 @@ describe('applyAccountSettings — 서버 값 반영', () => {
   });
 });
 
-describe('resetAll — 사용자가 직접 초기화', () => {
-  it('변경 시각을 지금으로 찍는다(서버의 옛 설정이 되살아나지 않게)', () => {
+describe('resetAll — 이 기기만 초기화', () => {
+  it('빈 값이 서버의 계정 설정을 이기지 않는다(다시 로그인하면 서버 설정을 불러온다)', () => {
     seedPreviousUser();
     useSettingsStore.getState().resetAll();
 
     const s = useSettingsStore.getState();
     expect(s.bio).toBe('');
     expect(s.themeMode).toBe('system');
-    expect(s.accountUpdatedAt).toBeGreaterThan(1_000);
+    expect(s.accountOwnerId).toBeNull();
+    expect(decideSettingsSync({ present: true, serverAt: 1_000, localAt: s.accountUpdatedAt, identical: false })).toBe('apply-server');
   });
 });
 

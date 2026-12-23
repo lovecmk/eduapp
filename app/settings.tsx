@@ -773,7 +773,7 @@ function SettingsBody({ scrollRef }: { scrollRef: React.RefObject<ScrollView> })
             정말 초기화할까요?
           </Text>
           <Text style={{ color: c.textSecondary, fontSize: 13 * fs, lineHeight: 20, textAlign: 'center', marginBottom: 22 }}>
-            로그인 정보와 앱 설정, 학습 캐시가{'\n'}모두 삭제되며 되돌릴 수 없습니다.
+            이 기기의 로그인 정보와 앱 설정, 학습 캐시가{'\n'}모두 삭제되며 되돌릴 수 없습니다.{'\n'}계정에 저장된 설정은 다시 들어오면 불러와요.
           </Text>
           <Button label="모두 삭제하고 초기화" loading={resetting} colorOverride={c.error} onPress={doReset} style={{ width: '100%' }} />
           <Pressable accessibilityRole="button" onPress={() => !resetting && setResetOpen(false)} style={{ paddingVertical: 14 }}>

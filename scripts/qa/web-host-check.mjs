@@ -27,6 +27,7 @@ const cards = [1, 2, 3, 4].map(card);
 const photo = readFileSync(resolve('assets/img/4.jpg'));
 let bridgeStatus = 0, sessionCalls = 0;
 let serial = 0, refreshes = 0, rejectedRefreshes = 0, remoteBuild = 0;
+const settingsWrites = [];
 const access = new Map(), refresh = new Map(), versionPaths = new Set();
 const issue = id => { const n = ++serial; access.set('a' + n, id); refresh.set('r' + n, id); return { access_token: 'a' + n, refresh_token: 'r' + n }; };
 const month = new Date().toISOString().slice(0, 7);
@@ -42,7 +43,7 @@ const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const json = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (path.endsWith('/version.json')) versionPaths.add(path);
-  if (path.startsWith(API)) {
+  if (path.startsWith(API) && path !== base && !path.startsWith(base + '/')) {
     const route = path.slice(API.length);
     let raw = ''; for await (const chunk of req) raw += chunk;
     if (route === '/config' || route === '/health') return json(200, { status: 'ok', maintenance_yn: false });
@@ -64,6 +65,7 @@ const server = createServer(async (req, res) => {
       await new Promise(done => setTimeout(done, 250));
       return json(200, issue(id));
     }
+    if (route === '/settings' && req.method === 'POST') settingsWrites.push(JSON.parse(raw));
     const id = access.get((req.headers.authorization ?? '').replace('Bearer ', ''));
     if (!id) return json(401, { message: 'expired' });
     if (route.startsWith('/cards/images/')) { res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store' }); return res.end(photo); }
@@ -221,11 +223,16 @@ try {
   await second.goto(origin + base + '/settings');
   await bar(second).waitFor();
   assert.equal(await second.getByText('생체인증 잠금', { exact: true }).count(), 0);
+  const writesBeforeReset = settingsWrites.length;
   await second.getByText(/초기화/).last().click();
   await second.getByRole('button', { name: /초기화/ }).last().click();
   if (bridgeOnly) {
     // 브릿지에는 로그인돼 있으니 초기화 뒤 곧바로 다시 열린다(기록은 서버에 있다).
     await second.waitForURL(url => !url.pathname.endsWith('/settings')); await bar(second).waitFor();
+    // 계정 설정(직무 · 경력)은 서버 것을 다시 불러온다 — 빈 값으로 덮어쓰거나 프로필을 다시 묻지 않는다.
+    await second.waitForTimeout(3500); await bar(second).waitFor();
+    assert(!new URL(second.url()).pathname.endsWith('/learning-profile'), '초기화 뒤 프로필을 다시 묻는다');
+    assert(settingsWrites.slice(writesBeforeReset).every(w => w.job && w.experience), '초기화가 서버의 계정 설정을 지움');
   } else {
     await second.getByRole('button', { name: '로그인', exact: true }).waitFor();
     assert.equal(await second.evaluate(() => localStorage.getItem('d3m:accessToken')), null);

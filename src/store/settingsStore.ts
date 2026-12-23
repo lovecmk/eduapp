@@ -223,9 +223,9 @@ export const useSettingsStore = create<SettingsState>()(
       pushRecentSetting: (id) => set((s) => ({
         recentSettingIds: [id, ...s.recentSettingIds.filter((x) => x !== id)].slice(0, RECENT_SETTINGS_LIMIT),
       })),
-      // 초기화도 '방금 사용자가 내린 결정'이다 — 시각을 지금으로 찍어야 서버의
-      // 예전 설정이 다음 동기화에서 되살아나 초기화를 없던 일로 만들지 않는다.
-      resetAll: () => set({ ...DEFAULT_SETTINGS, accountUpdatedAt: Date.now() }),
+      // 초기화는 '이 기기'만 비운다. 시각을 0 으로 두어야 다음 로그인에서 서버 설정이 이긴다.
+      // 지금 시각을 찍으면 빈 값이 최신이 되어 계정의 직무 · 경력 · 알림 설정까지 지운다.
+      resetAll: () => set({ ...DEFAULT_SETTINGS, accountOwnerId: null, accountUpdatedAt: 0 }),
 
       applyAccountSettings: (patch, updatedAt, ownerId) =>
         set((s) => ({
