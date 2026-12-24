@@ -409,7 +409,7 @@ Idempotency-Key: attendance:2026-7-25
   목록을 받을 때 걸러 낸다(`notificationStore.dismissedIds`). 기기를 바꾸면 다시 보인다 —
   기기 간에 맞추려면 `DELETE /inner/api/v1/notifications/:id`(또는 숨김 플래그)가 필요하다.
 
-### 6-5. 고객센터 문의 `/inner/api/v1/support/inquiries` ⚠️ 서버 미구현
+### 6-5. 고객센터 문의 `/inner/api/v1/support/inquiries`
 
 앱의 [설정 › 지원 › 고객센터 문의]는 이 경로로 보낸다. 법적 고지가 이 창을 **1차 문의
 창구**로 안내하므로(`constants/legal.ts` LEGAL_META.contactChannel) 서버에 반드시 있어야 한다.
@@ -579,12 +579,12 @@ data: {"uptime_seconds":420,"total_requests":35,"error_rate":0,"active_users":2,
 | GET | `/inner/api/v1/notifications` | 알림 배열 |
 | POST | `/inner/api/v1/notifications/read-all` | 전체 읽음 |
 | POST | `/inner/api/v1/notifications/:id/read` | 하나 읽음 |
-| POST | `/inner/api/v1/support/inquiries` | 고객센터 문의 접수 (201, **서버 미구현** — §6-5) |
-| POST | `/inner/api/v1/notifications/dismiss` | 알림 숨김 `{ids}` (**서버 미구현** — BACKEND_TODO §8) |
-| GET·POST | `/inner/api/v1/me/faction` | 내 진영 (**서버 미구현** — BACKEND_TODO §3) |
-| GET·POST | `/inner/api/v1/feed` · `POST /feed/:id/reactions` | 자랑 피드 (**서버 미구현** — BACKEND_TODO §5) |
-| GET·POST | `/inner/api/v1/cards/:id/tips` · `POST /tips/:id/like` · `DELETE /tips/:id` | 현장 팁 (**서버 미구현** — BACKEND_TODO §6) |
-| GET·POST | `/inner/api/v1/cards/:id/difficulty` | 체감 난이도 (**서버 미구현** — BACKEND_TODO §7) |
+| POST | `/inner/api/v1/support/inquiries` | 고객센터 문의 접수 (201, §6-5) |
+| POST | `/inner/api/v1/notifications/dismiss` | 알림 숨김 `{ids}` (BACKEND_TODO §8) |
+| GET·POST | `/inner/api/v1/me/faction` | 내 진영 (BACKEND_TODO §3) |
+| GET·POST | `/inner/api/v1/feed` · `POST /feed/:id/reactions` | 자랑 피드 (BACKEND_TODO §5) |
+| GET·POST | `/inner/api/v1/cards/:id/tips` · `POST /tips/:id/like` · `DELETE /tips/:id` | 현장 팁 (BACKEND_TODO §6) |
+| GET·POST | `/inner/api/v1/cards/:id/difficulty` | 체감 난이도 (BACKEND_TODO §7) |
 
 ### 멱등성 — 이제 서버가 실제로 지킨다
 
@@ -868,7 +868,7 @@ id 만 주면 관리자는 "card_42 를 u_7f3a 가 신고했다"를 읽고 무�
 
 ---
 
-## 12. 질문 & 답변 `/inner/api/v1/qna` 🆕 (미구현 — location 블록 생성 전)
+## 12. 질문 & 답변 `/inner/api/v1/qna`
 
 커뮤니티에서 사용자가 실제로 **참여**하는 유일한 기능인데, 지금까지 앱 안에만
 있었다(기기 로컬 zustand 스토어 + 시드 7건). 내가 올린 질문은 남에게 보이지
@@ -939,7 +939,7 @@ id 만 주면 관리자는 "card_42 를 u_7f3a 가 신고했다"를 읽고 무�
 
 ---
 
-## 13. 계정 설정 `/inner/api/v1/settings` 🆕 (미구현 — location 블록 생성 전)
+## 13. 계정 설정 `/inner/api/v1/settings`
 
 기기가 아니라 **사람을 따라가야 하는 설정**을 서버가 보관한다. 지금까지 전부
 `AsyncStorage` 에만 있어서, 기기를 바꾸면 관심 분야·하루 목표·공개 범위·한 줄
