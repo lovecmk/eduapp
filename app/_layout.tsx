@@ -171,6 +171,8 @@ function RootContent() {
         <Stack.Screen name="quiz-examples" />
         <Stack.Screen name="share" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="trophy" />
+        <Stack.Screen name="mypage" />
+        <Stack.Screen name="learner-info" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="edit-profile" />
         <Stack.Screen name="collection-book" />

@@ -116,6 +116,11 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     breadcrumb: [S, '학습'], keywords: ['예시', '문제', '퀴즈', '복수정답', '순서맞추기', '연결하기'],
   },
   {
+    id: 'learner-info', label: '맞춤 학습 정보', description: '직무 · 경력 · 취약 분야 · 희망 업종',
+    icon: 'options-outline', group: 'learning', route: '/learner-info',
+    breadcrumb: ['수강신청'], keywords: ['직무', '경력', '취약', '업종', '학습 프로필', '맞춤'],
+  },
+  {
     id: 'interests', label: '관심 분야', description: '관심 있는 설비 · 시설',
     icon: 'pricetags-outline', group: 'learning', route: '/settings',
     breadcrumb: [S, '학습'], keywords: ['관심사', '분야', '설비', '시설', '추천'],

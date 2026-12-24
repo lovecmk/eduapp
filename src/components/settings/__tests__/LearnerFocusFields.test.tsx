@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { LearnerFocusFields } from '../LearnerFocusFields';
+import { LearnerSummaryCard } from '../LearnerSummaryCard';
 import { useSettingsStore, selectAccountSettings } from '../../../store/settingsStore';
 
 const mockPush = jest.fn();
@@ -18,8 +19,6 @@ it('고른 취약 분야 · 특별 업종이 계정 설정(서버 동기화 값)
   expect(s.weakAreas).toEqual(['전기']);
   expect(s.industries).toEqual(['반도체(특)']);
   expect(s.equipment).toEqual([]);
-  expect(view.getAllByText('반도체')).toHaveLength(2); // 칩 + 맞춤 학습 정보 요약
-  expect(view.getByText('안전점검 · 7~10년 미만')).toBeTruthy();
   // 다시 누르면 해제된다
   fireEvent.press(view.getByLabelText('전기'));
   expect(useSettingsStore.getState().weakAreas).toEqual([]);
@@ -36,4 +35,15 @@ it('업종 아래 수강신청으로 이어지는 길을 준다 — 희망 업�
   const view = render(<LearnerFocusFields />);
   fireEvent.press(view.getByText('업종별 학습 · 코스학습 수강신청하기'));
   expect(mockPush).toHaveBeenCalledWith('/enrollment');
+});
+
+it('수강신청 탭 요약은 지금 값을 보여 주고 누르면 고치는 화면을 연다', () => {
+  useSettingsStore.setState({ weakAreas: ['전기', '가스'], industries: ['반도체(특)', '없어진 업종'] });
+  const onEdit = jest.fn();
+  const view = render(<LearnerSummaryCard onEdit={onEdit} />);
+  expect(view.getByText('안전점검 · 7~10년 미만')).toBeTruthy();
+  expect(view.getByText('전기, 가스')).toBeTruthy();
+  expect(view.getByText('반도체')).toBeTruthy();
+  fireEvent.press(view.getByTestId('learner-summary'));
+  expect(onEdit).toHaveBeenCalled();
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Text, View, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,6 @@ import { OfflineBanner } from '../../src/components/ui/OfflineBanner';
 import { NoticeBanner } from '../../src/components/ui/NoticeBanner';
 import { WeatherBackground } from '../../src/components/ui/WeatherBackground';
 import { AppLogo } from '../../src/components/ui/AppLogo';
-import { HeaderMenuSheet } from '../../src/components/ui/HeaderMenuSheet';
 import { PressableScale } from '../../src/components/ui/PressableScale';
 import { Avatar } from '../../src/components/ui/Avatar';
 import { useNotificationStore } from '../../src/store/notificationStore';
@@ -53,11 +52,10 @@ function NotificationBadge({ count }: { count: number }) {
 
 // 하단 탭 버튼 — Android 기본 '원형 리플'(과하게 퍼지는 물결)을 걷어내고,
 // 눌린 순간에만 아이콘이 은은하게 흐려졌다 돌아오는 차분한 피드백으로 바꾼다.
-function MinimalHeader({ title, showBack, showSettings = false }: { title: string; showBack?: boolean; showSettings?: boolean }) {
+function MinimalHeader({ title, showBack }: { title: string; showBack?: boolean }) {
   const { theme } = useTheme();
   const c = theme.colors;
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
   const unreadCount = useNotificationStore((s) => s.unreadCount());
   const profileImage = useSettingsStore((s) => s.profileImage);
 
@@ -68,48 +66,44 @@ function MinimalHeader({ title, showBack, showSettings = false }: { title: strin
     else router.push(ROUTES.home as never);
   };
 
+  // 기존 전체폭 앱바 — 하단에만 살짝 그림자를 얹어 콘텐츠와 분리.
   return (
-    <>
-      {/* 기존 전체폭 앱바 — 하단에만 살짝 그림자를 얹어 콘텐츠와 분리. */}
-      <View style={{ height: 58, flexDirection: 'row', alignItems: 'center', backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.border, paddingHorizontal: 16, boxShadow: shadowHeaderBottom(theme.shadow), zIndex: 10 }}>
-        {showBack ? (
-          <PressableScale haptic onPress={goBack} hitSlop={6} style={{ paddingRight: 6, marginLeft: -4 }}
-            accessibilityRole="button" accessibilityLabel="뒤로 가기">
-            <Ionicons name="chevron-back" size={26} color={c.textPrimary} />
-          </PressableScale>
-        ) : (
-          <Pressable onPress={() => router.push(ROUTES.home as never)} hitSlop={6}
-            accessibilityRole="button" accessibilityLabel="홈으로">
-            <AppLogo size={30} testID="appbar-logo-3" />
-          </Pressable>
-        )}
-        <Text style={{ color: c.textPrimary, fontSize: 16, marginLeft: 8, flex: 1, fontFamily: fontDisplay }}>{title}</Text>
-
-        {/* 알림 */}
-        {/* 아이콘만 있는 버튼은 스크린리더가 읽을 텍스트가 없다. 안 읽은 개수까지 라벨에 담는다. */}
-        <PressableScale haptic onPress={() => router.push(ROUTES.notifications as never)} style={{ padding: 6, marginRight: 2 }} hitSlop={4}
-          accessibilityRole="button"
-          accessibilityLabel={unreadCount > 0 ? `알림, 안 읽은 알림 ${unreadCount}개` : '알림'}>
-          <Ionicons name="notifications-outline" size={23} color={c.textPrimary} />
-          {unreadCount > 0 && <NotificationBadge count={unreadCount} />}
+    <View style={{ height: 58, flexDirection: 'row', alignItems: 'center', backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.border, paddingHorizontal: 16, boxShadow: shadowHeaderBottom(theme.shadow), zIndex: 10 }}>
+      {showBack ? (
+        <PressableScale haptic onPress={goBack} hitSlop={6} style={{ paddingRight: 6, marginLeft: -4 }}
+          accessibilityRole="button" accessibilityLabel="뒤로 가기">
+          <Ionicons name="chevron-back" size={26} color={c.textPrimary} />
         </PressableScale>
+      ) : (
+        <Pressable onPress={() => router.push(ROUTES.home as never)} hitSlop={6}
+          accessibilityRole="button" accessibilityLabel="홈으로">
+          <AppLogo size={30} testID="appbar-logo-3" />
+        </Pressable>
+      )}
+      <Text style={{ color: c.textPrimary, fontSize: 16, marginLeft: 8, flex: 1, fontFamily: fontDisplay }}>{title}</Text>
 
-        {/* MY는 설정으로 바로 이동하고, 나머지 탭은 프로필 메뉴를 연다. */}
-        <PressableScale haptic onPress={() => showSettings ? router.push(ROUTES.settings) : setMenuOpen(true)} hitSlop={4} style={{ marginLeft: 4, width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}
-          accessibilityRole="button" accessibilityLabel={showSettings ? '설정 열기' : '내 메뉴 열기'}>
-          {showSettings
-            ? <Ionicons name="settings-outline" size={25} color={c.textPrimary} />
-            : <Avatar uri={profileImage} size={30} ring={1.5} ringColor={c.border} />}
-        </PressableScale>
-      </View>
+      {/* 알림 */}
+      {/* 아이콘만 있는 버튼은 스크린리더가 읽을 텍스트가 없다. 안 읽은 개수까지 라벨에 담는다. */}
+      <PressableScale haptic onPress={() => router.push(ROUTES.notifications as never)} style={{ padding: 6, marginRight: 2 }} hitSlop={4}
+        accessibilityRole="button"
+        accessibilityLabel={unreadCount > 0 ? `알림, 안 읽은 알림 ${unreadCount}개` : '알림'}>
+        <Ionicons name="notifications-outline" size={23} color={c.textPrimary} />
+        {unreadCount > 0 && <NotificationBadge count={unreadCount} />}
+      </PressableScale>
 
-      <HeaderMenuSheet visible={menuOpen && !showSettings} onClose={() => setMenuOpen(false)} />
-    </>
+      {/* 내 프로필 · 성취 · 활동 · 설정은 모든 탭에서 우측 상단 MY 하나로 연다. */}
+      <PressableScale haptic onPress={() => router.push(ROUTES.mypage)} hitSlop={6}
+        style={{ marginLeft: 4, height: 34, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 3, paddingRight: 10, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}
+        accessibilityRole="button" accessibilityLabel="MY 열기">
+        <Avatar uri={profileImage} size={26} ring={1} ringColor={c.border} />
+        <Text style={{ color: c.textPrimary, fontSize: 12, fontFamily: fontDisplay }}>MY</Text>
+      </PressableScale>
+    </View>
   );
 }
 
 const TITLES: Record<string, string> = {
-  index: APP_NAME, cards: '학습', review: '복습', community: '커뮤니티', stats: STUDY_REPORT_TITLE, mypage: 'MY',
+  index: APP_NAME, cards: '학습', review: '복습', community: '커뮤니티', stats: STUDY_REPORT_TITLE, enroll: '수강신청',
 };
 
 export default function TabsLayout() {
@@ -138,7 +132,7 @@ export default function TabsLayout() {
       backBehavior="history"
       tabBar={() => null}
       screenOptions={{
-        header: ({ route }) => <MinimalHeader title={TITLES[route.name] ?? ''} showSettings={route.name === 'mypage'} />,
+        header: ({ route }) => <MinimalHeader title={TITLES[route.name] ?? ''} />,
         // 각 탭 씬 배경을 투명으로 — 뒤의 전역 날씨 배경이 비쳐 보이게 한다.
         sceneStyle: { backgroundColor: 'transparent' },
         // 비활성 탭은 얼려(freeze) 렌더를 멈춘다 — 전환 중 이전 화면이 계속 그려지며
@@ -160,8 +154,8 @@ export default function TabsLayout() {
       })} />
       <Tabs.Screen name="review" options={{ title: '복습' }} />
       <Tabs.Screen name="community" options={{ title: '커뮤니티' }} />
-      <Tabs.Screen name="mypage" options={{ title: 'MY' }} />
-      {/* 통계는 하단 탭에서 숨기고 홈 '통계 보기'·MY·헤더 메뉴에서 push 로 진입.
+      <Tabs.Screen name="enroll" options={{ title: '수강신청' }} />
+      {/* 통계는 하단 탭에서 숨기고 홈 '통계 보기'·MY 에서 push 로 진입.
           상세처럼 진입하므로 뒤로가기 버튼을 단 헤더로 교체해 온 곳으로 되돌아가게 한다. */}
       <Tabs.Screen name="stats" options={{ href: null, header: () => <MinimalHeader title={TITLES.stats} showBack /> }} />
     </Tabs>

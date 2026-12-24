@@ -12,7 +12,9 @@
 eduapp/
 ├─ app/            # ── FRONT (화면/라우트) ── expo-router
 │  ├─ (auth)/      #   로그인·회원가입·비밀번호 재설정
-│  ├─ (tabs)/      #   홈·학습·복습·커뮤니티·MY·통계
+│  ├─ (tabs)/      #   홈·학습·복습·커뮤니티·수강신청·통계
+│  ├─ mypage.tsx   #   MY(프로필·성취·활동) — 모든 탭 우측 상단 버튼
+│  ├─ learner-info.tsx # 맞춤 학습 정보(직무·경력·취약 분야·희망 업종)
 │  ├─ profile.tsx  #   내 프로필(바이오·성취 뱃지)
 │  ├─ pack-rules.tsx   # 카드팩 획득 조건(설정에서만 진입)
 │  ├─ collection-book.tsx / collection/[type].tsx  # 카드 컬렉션

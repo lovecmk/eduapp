@@ -43,7 +43,7 @@ export function AppTabBar() {
   const router = useRouter();
   const segments = useSegments() as string[];
   const signedIn = useAuthStore(s => s.bootstrapped && !!s.user);
-  const lastTab = useRef('mypage');
+  const lastTab = useRef('index');
   if (segments[0] === '(tabs)') lastTab.current = segments[1] ?? 'index';
   if (!showAppTabBar(segments, signedIn)) return null;
 

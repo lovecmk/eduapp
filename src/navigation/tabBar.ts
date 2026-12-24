@@ -9,5 +9,5 @@ export const APP_TABS = [
   { name: 'cards', label: '학습', path: '/(tabs)/cards', active: 'school', inactive: 'school-outline' },
   { name: 'review', label: '복습', path: '/(tabs)/review', active: 'refresh-circle', inactive: 'refresh-outline' },
   { name: 'community', label: '커뮤니티', path: '/(tabs)/community', active: 'people', inactive: 'people-outline' },
-  { name: 'mypage', label: 'MY', path: '/(tabs)/mypage', active: 'person-circle', inactive: 'person-circle-outline' },
+  { name: 'enroll', label: '수강신청', path: '/(tabs)/enroll', active: 'reader', inactive: 'reader-outline' },
 ] as const;

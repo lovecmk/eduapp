@@ -90,8 +90,8 @@ async function go(path, width = 390) {
   checks.push({ path, width, mode });
 }
 try {
-  for (const path of ['/', '/cards', '/review', '/community', '/saved', '/notifications', '/settings', '/contents', '/profile', '/legal', '/qna/not-found', '/support', '/admin', '/quiz-examples', '/enrollment', '/my-courses', '/course/not-found']) await go(path);
-  for (const path of ['/cards', '/review', '/community', '/settings', '/contents', '/quiz-examples', '/enrollment', '/my-courses']) await go(path, 320);
+  for (const path of ['/', '/cards', '/review', '/community', '/saved', '/notifications', '/settings', '/contents', '/enroll', '/mypage', '/learner-info', '/profile', '/legal', '/qna/not-found', '/support', '/admin', '/quiz-examples', '/enrollment', '/my-courses', '/course/not-found']) await go(path);
+  for (const path of ['/cards', '/review', '/community', '/settings', '/contents', '/quiz-examples', '/enroll', '/mypage', '/learner-info', '/enrollment', '/my-courses']) await go(path, 320);
   await go('/settings');
   await page.getByText('문제 유형 예시', { exact: true }).click();
   await page.waitForURL(/\/quiz-examples(?:\?|$)/);

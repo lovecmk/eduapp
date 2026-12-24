@@ -8,7 +8,7 @@ const kstMidnight = (t: number) => Math.floor((t + KST) / DAY) * DAY - KST;
 export const REVIEW_DONE_AFTER = 3650 * DAY;
 
 /**
- * 학습이력 한 줄 — 하루3분ON 학습운영 요구사항 v1.1 §2 'MY › 학습이력(개별 카드 최초 학습 및 복습 이력)'.
+ * 학습이력 한 줄 — 하루3분ON 학습운영 요구사항 v1.1 §2 '수강신청 탭 › 학습이력(개별 카드 최초 학습 및 복습 이력)'.
  * 처음 학습한 날, 복습 횟수(첫 학습 뒤 다시 본 횟수), 마지막 학습 시각, 다음 복습 예정, 날짜별 학습 기록.
  */
 export interface LearningHistoryRow {

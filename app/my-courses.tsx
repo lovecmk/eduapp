@@ -17,7 +17,7 @@ import { toast } from '../src/store/toastStore';
 const titleOf = (e: Enrollment) => (e.type === 'INDUSTRY' ? `${industryLabel(e.title)} (특) 업종` : e.title);
 
 /**
- * MY › 나의 수강현황 — 우선순위 · 상태 · 진도, 같은 유형 안의 순서 변경과 취소(요구사항 v1.1 §4).
+ * 수강신청 탭 › 나의 수강현황 — 우선순위 · 상태 · 진도, 같은 유형 안의 순서 변경과 취소(요구사항 v1.1 §4).
  * 취소해도 학습이력과 복습 대상은 남는다(서버가 카드 id 로 진도를 잇는다).
  */
 export default function MyCoursesScreen() {

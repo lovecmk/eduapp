@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, TextInput, Platform, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -21,20 +21,12 @@ import { contentColumn } from '../src/theme/layout';
 // 소개를 열면 화면에는 다 보이는데 한 글자만 고쳐도 60자로 잘렸다(카운터도 거짓말).
 import { BIO_MAX } from '../src/domain/models/UserSettings';
 import { toast } from '../src/store/toastStore';
-import { LearnerProfileFields } from '../src/components/settings/LearnerProfileFields';
-import { LearnerFocusFields } from '../src/components/settings/LearnerFocusFields';
 
 export default function ProfileScreen() {
   const { theme, fontScale: fs } = useTheme();
   const c = theme.colors;
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const learningProfile = useSettingsStore();
-  useEffect(() => {
-    if (user?.jobTitle && learningProfile.job !== user.jobTitle) {
-      learningProfile.setLearnerProfile(user.jobTitle, learningProfile.experience);
-    }
-  }, [user?.jobTitle, learningProfile.job, learningProfile.experience, learningProfile.setLearnerProfile]);
   const { profileImage, setProfileImage, bio, setBio } = useSettingsStore();
   const owned = useCollectionStore((s) => s.owned);
   // 카드 수집은 베타 — 꺼져 있으면 '수집 카드' 칸이 없는 화면(도감)으로 데려간다.
@@ -192,8 +184,6 @@ export default function ProfileScreen() {
           </View>
           <Ionicons name="chevron-forward" size={18} color={c.primary} />
         </Pressable>
-        <LearnerProfileFields job={learningProfile.job} experience={learningProfile.experience} interests={learningProfile.interests} companyJob={user?.jobTitle} onJob={value => learningProfile.setLearnerProfile(value, learningProfile.experience)} onExperience={value => learningProfile.setLearnerProfile(user?.jobTitle || learningProfile.job, value)} onInterest={learningProfile.toggleInterest} />
-        <LearnerFocusFields />
       </ScrollView>
     </View>
   );

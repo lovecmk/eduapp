@@ -18,7 +18,7 @@ import {
 import { toast } from '../../src/store/toastStore';
 
 /**
- * MY › 수강신청 › 코스학습 › 코스 상세 — 코스 소개 · 학습유형 · 문제형식 · 예상 기간을 보고 신청하거나 취소한다.
+ * 수강신청 탭 › 수강신청 › 코스학습 › 코스 상세 — 코스 소개 · 학습유형 · 문제형식 · 예상 기간을 보고 신청하거나 취소한다.
  * 코스 정보는 수강신청 현황(GET /learning/programs)을 그대로 쓴다. 옛 서버가 소개 필드를 보내지 않으면 빈 블록은 숨긴다.
  */
 export default function CourseDetailScreen() {

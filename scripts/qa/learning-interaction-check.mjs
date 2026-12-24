@@ -158,7 +158,7 @@ try {
   assert.equal(await page.getByRole('tab').count(), 5);
   await expect(reviewTab).toHaveAttribute('aria-selected', 'true');
   const destination = new URL(page.url()).pathname;
-  await page.getByRole('tab').filter({ hasText: 'MY' }).click();
+  await page.getByRole('tab').filter({ hasText: '수강신청' }).click();
   await reviewTab.click();
   assert.equal(new URL(page.url()).pathname, destination);
   await page.screenshot({ path: resolve(out, 'review-tab.png') });

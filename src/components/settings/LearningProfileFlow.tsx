@@ -18,8 +18,8 @@ import { LearnerFocusFields } from './LearnerFocusFields';
  *  ① 직무 · 업무 경력(필수) → ② 보완하고 싶은 취약 분야 · 학습 희망 업종(선택, 건너뛸 수 있다)
  *
  * 새 계정은 진영 선택 앞에서(faction-select), 진영은 있는데 직무 · 경력이 빈 옛 계정은
- * HOME 이 여는 learning-profile 화면에서 같은 흐름을 한 번 거친다. 값은 MY › 프로필과 같은
- * 계정 설정(동기화 · 오프라인 큐)으로 저장되고 언제든 프로필에서 고칠 수 있다.
+ * HOME 이 여는 learning-profile 화면에서 같은 흐름을 한 번 거친다. 값은 수강신청 › 맞춤 학습 정보와 같은
+ * 계정 설정(동기화 · 오프라인 큐)으로 저장되고 언제든 거기에서 고칠 수 있다.
  */
 export function LearningProfileFlow({ stepOffset = 0, totalSteps = 2, finishLabel, onDone }: {
   /** 이 흐름 앞에 다른 단계가 있으면 그 수(표시용). */
@@ -106,7 +106,7 @@ function ProfileBasicsStep({ label, onContinue }: { label: string; onContinue: (
       {legacy && <Text style={{ color: c.textSecondary, fontSize: 13 * fs, fontFamily: fontBody, marginBottom: 12 }}>기존 선택: {picked} · 그대로 계속하거나 새 구간을 선택할 수 있어요.</Text>}
       <View style={{ marginTop: 'auto', paddingTop: 16 }}>
         <Button label="다음 · 맞춤 학습" onPress={confirm} disabled={!!hint} />
-        <Text accessibilityLiveRegion="polite" style={{ color: c.textSecondary, fontSize: 12 * fs, lineHeight: 18 * fs, fontFamily: fontBody, textAlign: 'center', marginTop: 12 }}>{hint || '프로필에서 언제든 수정할 수 있어요.'}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ color: c.textSecondary, fontSize: 12 * fs, lineHeight: 18 * fs, fontFamily: fontBody, textAlign: 'center', marginTop: 12 }}>{hint || '수강신청 탭의 맞춤 학습 정보에서 언제든 수정할 수 있어요.'}</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;
@@ -131,7 +131,7 @@ function FocusStep({ label, finishLabel, onBack, onDone }: { label: string; fini
       <LearnerFocusFields onboarding />
       <View style={{ marginTop: 'auto', paddingTop: 8 }}>
         <Button label={picked ? finishLabel : `건너뛰고 ${finishLabel}`} onPress={() => { hapticTap(); onDone(); }} />
-        <Text style={{ color: c.textSecondary, fontSize: 12 * fs, lineHeight: 18 * fs, fontFamily: fontBody, textAlign: 'center', marginTop: 12 }}>업종 · 코스를 중점 학습하려면 MY › 수강신청에서 신청하세요.</Text>
+        <Text style={{ color: c.textSecondary, fontSize: 12 * fs, lineHeight: 18 * fs, fontFamily: fontBody, textAlign: 'center', marginTop: 12 }}>업종 · 코스를 중점 학습하려면 수강신청 탭에서 신청하세요.</Text>
       </View>
     </ScrollView>
   </SafeAreaView>;

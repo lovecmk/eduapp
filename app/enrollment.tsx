@@ -17,7 +17,7 @@ import { toast } from '../src/store/toastStore';
 const TABS = ['기본학습', '업종별 학습', '코스학습'] as const;
 
 /**
- * MY › 수강신청 — 하루3분ON 학습운영 요구사항 v1.1 §4.
+ * 수강신청 탭 › 수강신청 — 하루3분ON 학습운영 요구사항 v1.1 §4.
  *
  * 기본학습은 신청 없이 늘 작동하고, 업종 · 코스는 신청해야 우선 학습이 시작된다(업종 · 코스 복수 신청).
  * 우선순위는 코스(1) > 업종(2) > 기본(3)이고 학습자가 바꿀 수 없다. 신청해도 하루 학습량(약 3분)은 같다 —
@@ -75,8 +75,8 @@ export default function EnrollmentScreen() {
               </Text>
               <Text style={{ color: c.textPrimary, fontWeight: '700', marginTop: 12, fontSize: 13 * fs }}>내 취약 분야</Text>
               <Text style={{ ...body, marginTop: 4 }}>{data.basic.weakAreas.length ? data.basic.weakAreas.join(', ') : '아직 고르지 않았어요 — 고르지 않아도 학습할 수 있어요'}</Text>
-              <Pressable accessibilityRole="button" onPress={() => router.push(ROUTES.profile as never)} style={{ alignSelf: 'flex-start', marginTop: 12, borderRadius: 999, borderWidth: 1, borderColor: c.primary, paddingHorizontal: 14, paddingVertical: 7 }}>
-                <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 * fs }}>학습 프로필에서 바꾸기</Text>
+              <Pressable accessibilityRole="button" onPress={() => router.push(ROUTES.learnerInfo)} style={{ alignSelf: 'flex-start', marginTop: 12, borderRadius: 999, borderWidth: 1, borderColor: c.primary, paddingHorizontal: 14, paddingVertical: 7 }}>
+                <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 * fs }}>맞춤 학습 정보에서 바꾸기</Text>
               </Pressable>
             </View>
           </View>}

@@ -403,7 +403,7 @@ const scenarios = {
     const s = await open('leave-tab', { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }); await s.study();
     const seen = () => s.front.evaluate(node => { let opacity = 1; for (let at = node; at; at = at.parentElement) { const css = getComputedStyle(at); opacity *= css.display === 'none' ? 0 : +css.opacity; } return opacity; });
     const id = await s.current();
-    for (const name of ['홈', '복습', '커뮤니티', 'MY']) {
+    for (const name of ['홈', '복습', '커뮤니티', '수강신청']) {
       await s.page.getByRole('tab', { name, exact: true }).tap(); await s.page.waitForTimeout(700);
       await s.page.screenshot({ path: resolve(out, `leave-tab-${name}.png`) });
       assert.equal(await seen(), 0, name + ' 화면 뒤에 학습 카드가 남음');

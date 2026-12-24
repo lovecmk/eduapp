@@ -76,7 +76,7 @@ export function parseProgramOverview(dto: ProgramOverviewDTO): ProgramOverview {
 }
 
 /**
- * 수강신청(실서버) — MY › 수강신청 · 나의 수강현황.
+ * 수강신청(실서버) — 수강신청 탭 › 수강신청 · 나의 수강현황.
  *  · GET  /inner/api/v1/learning/programs
  *  · POST /inner/api/v1/learning/enrollments            { type_cd, target_id }
  *  · POST /inner/api/v1/learning/enrollments/order      { type_cd, ids }
