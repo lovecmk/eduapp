@@ -399,6 +399,19 @@ const scenarios = {
     await until(() => new Set(s.state.grades.map(g => g.card_id)).size >= 4, () => `끊긴 동안 푼 기록이 사라짐: ${s.state.grades.map(g => g.card_id)} (탭2 ${a}, 탭1 ${b})`);
     return s;
   },
+  async leaveTab() { // 풀던 카드를 두고 다른 메뉴로 가면 카드가 비쳐 남지 않고, 돌아오면 그 카드 그대로다
+    const s = await open('leave-tab', { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }); await s.study();
+    const seen = () => s.front.evaluate(node => { let opacity = 1; for (let at = node; at; at = at.parentElement) { const css = getComputedStyle(at); opacity *= css.display === 'none' ? 0 : +css.opacity; } return opacity; });
+    const id = await s.current();
+    for (const name of ['홈', '복습', '커뮤니티', 'MY']) {
+      await s.page.getByRole('tab', { name, exact: true }).tap(); await s.page.waitForTimeout(700);
+      await s.page.screenshot({ path: resolve(out, `leave-tab-${name}.png`) });
+      assert.equal(await seen(), 0, name + ' 화면 뒤에 학습 카드가 남음');
+      await s.page.getByRole('tab', { name: '학습', exact: true }).tap(); await s.page.waitForTimeout(500);
+      assert.equal(await seen(), 1, name + ' 에서 돌아오니 카드가 안 보임'); assert.equal(await s.current(), id);
+    }
+    return s;
+  },
   async motion() { // '동작 줄이기'를 켠 사람 · 어두운 화면
     const s = await open('motion', { reducedMotion: 'reduce', colorScheme: 'dark', settings: { themeMode: 'dark' } }); await s.study();
     for (const _ of ids) await s.one();

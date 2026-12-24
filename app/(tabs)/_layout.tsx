@@ -152,7 +152,12 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: '홈' }} />
       {/* 학습 탭은 카드(perspective/rotateY 변환 + 큰 콘텐츠)라 교차 페이드 시 잔상이 강하게 남는다.
           이 화면만 페이드를 끄고 즉시 전환해(잔상 원천 제거) 깔끔하게 넘긴다. */}
-      <Tabs.Screen name="cards" options={{ title: '학습', animation: 'none', headerShown: !compact }} />
+      {/* 웹에서는 react-native-screens 가 꺼져 있어 안 보는 탭도 뒤에 그대로 그려진다. 다른 탭은 페이드가
+          투명하게 만들지만 이 탭은 페이드가 없으므로, 떠나면 직접 투명하게 해 배경에 비쳐 남지 않게 한다. */}
+      <Tabs.Screen name="cards" options={({ navigation }) => ({
+        title: '학습', animation: 'none', headerShown: !compact,
+        sceneStyle: { backgroundColor: 'transparent', opacity: Platform.OS !== 'web' || navigation.isFocused() ? 1 : 0 },
+      })} />
       <Tabs.Screen name="review" options={{ title: '복습' }} />
       <Tabs.Screen name="community" options={{ title: '커뮤니티' }} />
       <Tabs.Screen name="mypage" options={{ title: 'MY' }} />
