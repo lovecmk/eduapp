@@ -48,3 +48,9 @@ it('뒷면 반응은 카드별로 토글되고 신고는 현재 카드의 호출
   expect(useLikeStore.getState().ids).toEqual([]);
   expect(view.getByLabelText('저장 취소')).toBeTruthy();
 });
+
+it('검수자용 참고사항은 학습자에게 보이지 않고 출처는 그대로 보인다', () => {
+  const view = render(<CardBackBody card={{ ...card, source: 'KGS CODE FU431', note: '검수 시 인용 조항과의 대응을 확인해 주시기 바랍니다.' }} />);
+  expect(view.getByText('KGS CODE FU431')).toBeTruthy();
+  expect(view.queryByText(/검수 시/)).toBeNull();
+});

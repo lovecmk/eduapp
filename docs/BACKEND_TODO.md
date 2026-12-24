@@ -41,6 +41,7 @@
 | P1 | 진영 저장 + 대항전 집계 | `GET·POST /me/faction` · `community/live` 의 `building.*.factions` | `faction` | 대항전 자리에 "집계 준비 중" |
 | P1 | 계정 설정 동기화 | `GET·POST /settings` | `settings` | 기기를 바꾸면 관심 분야·알림·**마케팅 동의**가 초기값 |
 | P1 | 질문 & 답변 | `/qna/*` | `qna` | 질문이 이 기기에만 남음 |
+| P2 | 답변의 답글(대댓글) — **앱 화면도 남음** | `POST /qna/:qid/answers/:aid/replies` | (없음) | [답글] 버튼을 누르면 "답글 기능은 개발 중입니다" |
 | P2 | 자랑 피드 | `/feed/*` | `feed` | 트로피룸 피드에 내 카드만 |
 | P2 | 현장 팁 | `/cards/:id/tips` · `/tips/:id/*` | `tips` | "지금은 이 기기에만 저장돼요" |
 | P2 | 체감 난이도 | `/cards/:id/difficulty` | `difficulty-poll` | 분포 대신 "준비 중" |
@@ -99,6 +100,20 @@
 - 계정 설정: [API_CONTRACT §13](./API_CONTRACT.md) — `GET/POST /inner/api/v1/settings`.
   라우트가 생기면 기기 값이 서버로 올라간다(서버에 기록이 없으면 `200 {}` 로 답할 것).
 - 질문 & 답변: [API_CONTRACT §12](./API_CONTRACT.md) — `/inner/api/v1/qna/*`.
+
+### 4-1. 답변의 답글(대댓글) — 개발 예정 (2026-12-24 요청)
+
+앱에는 답변마다 [답글] 버튼만 있고, 누르면 "답글 기능은 개발 중입니다" 안내가 뜬다(`app/qna/[id].tsx`).
+다른 항목과 달리 **앱의 입력 · 목록 화면도 아직 없다** — 서버가 먼저 열리면 앱을 이어서 만들고 배포한다.
+
+서버 제안(확정 전):
+- `POST /inner/api/v1/qna/:qid/answers/:aid/replies` `{ "body_txt": "…" }` → 생성된 답글. 길이 · 정제 규칙은 답변과 같다.
+- 질문 상세의 `answers[]` 마다 `replies: [{ id, author_nm, body_txt, mine_yn, created_at }]` 를 오래된 순으로 싣는다.
+  옛 앱은 모르는 칸을 무시하므로 먼저 배포해도 된다.
+- 답글은 한 단계만 둔다(답글에 다시 답글을 달지 않는다). `answer_cnt` 에는 답글을 세지 않는다.
+- 답글이 달리면 답변 작성자에게 커뮤니티 알림을 보낸다. 자기 답변에 단 답글은 보내지 않는다.
+
+앱에서 이어서 할 일: 모델 · 저장소에 `replies` 추가, 답변 아래 답글 목록, 입력창의 'OO님에게 답글' 상태, 안내 토스트 제거.
   배포 전에 기기에 남은 **내 질문(+내 답변)** 은 앱이 `POST /qna` · `POST /qna/:id/answers` 로 옮긴다.
 
 ## 5. 자랑 피드 — P2

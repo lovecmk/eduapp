@@ -80,7 +80,7 @@ export interface SeedCard {
   answerImageUrls?: string[];
   /** 출처·관련근거 */
   source?: string;
-  /** 참고사항 */
+  /** 참고사항 — 제작 · 검수용 메모. 학습 화면에는 보이지 않는다 */
   note?: string;
   /** 이미지 포함 여부 */
   hasImage: boolean;

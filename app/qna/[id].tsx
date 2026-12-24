@@ -142,10 +142,17 @@ function AnswerRow({ answer: a, onLike }: { answer: Answer; onLike: () => void }
         <Text style={{ color: c.textSecondary, fontSize: 10.5 * fs, fontFamily: fontMono }}>{timeAgoLabel(minutesSince(a.createdAt))}</Text>
       </View>
       <Text style={{ color: c.textPrimary, fontSize: 13.5 * fs, lineHeight: 20 * fs, fontFamily: fontBody }}>{a.body}</Text>
-      <Pressable accessibilityRole="button" onPress={onLike} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, alignSelf: 'flex-start' }}>
-        <Ionicons name={a.likedByMe ? 'heart' : 'heart-outline'} size={14} color={a.likedByMe ? c.error : c.textSecondary} />
-        <Text style={{ color: a.likedByMe ? c.error : c.textSecondary, fontSize: 11.5 * fs, fontFamily: fontMono }}>{a.likes}</Text>
-      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 8 }}>
+        <Pressable accessibilityRole="button" onPress={onLike} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Ionicons name={a.likedByMe ? 'heart' : 'heart-outline'} size={14} color={a.likedByMe ? c.error : c.textSecondary} />
+          <Text style={{ color: a.likedByMe ? c.error : c.textSecondary, fontSize: 11.5 * fs, fontFamily: fontMono }}>{a.likes}</Text>
+        </Pressable>
+        {/* 대댓글 — 서버 API 가 아직 없다(docs/BACKEND_TODO.md §4-1). 열리면 여기서 답글 입력으로 잇는다. */}
+        <Pressable accessibilityRole="button" accessibilityLabel={`${a.author}님에게 답글 달기`} onPress={() => toast('답글 기능은 개발 중입니다')} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Ionicons name="chatbubble-outline" size={13} color={c.textSecondary} />
+          <Text style={{ color: c.textSecondary, fontSize: 11.5 * fs, fontFamily: fontDisplay }}>답글</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }

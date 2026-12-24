@@ -120,14 +120,7 @@ export function CardBackBody({ card }: { card: LearningCard }) {
         </View>
       )}
 
-      {!!card.note && (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-          <Ionicons name="information-circle-outline" size={13} color={c.textSecondary} style={{ marginTop: 2 }} />
-          <Text style={{ color: c.textSecondary, fontSize: 11 * fs, lineHeight: 16 * fs, fontFamily: fontBody, flex: 1 }}>
-            {card.note}
-          </Text>
-        </View>
-      )}
+      {/* 참고사항(note)은 검수자에게 남기는 메모라 학습자에게 보이지 않는다(2026-12-24) */}
     </View>
   );
 }
